@@ -1,0 +1,79 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Noxtrail",
+  "identifier": "dev.noxtrail.desktop",
+  "build": {
+    "devUrl": "http://localhost:5273",
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "node scripts/sidecar.mjs && npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Noxtrail",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 560,
+        "resizable": true,
+        "decorations": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "freezePrototype": true
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEwODZEMEFDMzRBODQ5RjkKUldUNVNhZzByTkNHb0ZyT1BOenYvZGpqVS9oM1Btc0orUGVMVDYvYjRqa29PT1dzQmM0NWNubjEK",
+      "endpoints": ["https://github.com/polkovniksyaz/noxtrail/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg",
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "copyright": "Noxtrail fork by polkovniksyaz. Original code by Bogdan Shapovalov and the Fury authors.",
+    "publisher": "polkovniksyaz",
+    "category": "Utility",
+    "shortDescription": "Anti-detect browser for teams",
+    "longDescription": "Self-hosted anti-detect browser with projects, per-project access grants and a shared profile lock.",
+    "macOS": {
+      "minimumSystemVersion": "10.15",
+      "entitlements": "./Entitlements.plist"
+    },
+    "externalBin": [
+      "binaries/noxtrail-agent"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "installMode": "currentUser",
+        "languages": [
+          "Russian",
+          "English"
+        ],
+        "displayLanguageSelector": true,
+        "installerHooks": "installer/hooks.nsh",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

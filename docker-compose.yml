@@ -1,0 +1,57 @@
+# One command to a working team server.
+#
+#   cp .env.example .env   # set NOXTRAIL_DB_PASSWORD
+#   docker compose up -d
+#
+# The server image is built from this checkout. Rebuild it after changing the source.
+#
+# The server is deliberately dumb: it never generates a fingerprint, never
+# decrypts a profile, and never proxies browser traffic. That is why a 1 vCPU
+# box carries a team — and why compromising it yields metadata, not accounts.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: noxtrail
+      POSTGRES_PASSWORD: ${NOXTRAIL_DB_PASSWORD:?set NOXTRAIL_DB_PASSWORD in .env}
+      POSTGRES_DB: noxtrail
+    volumes:
+      - noxtrail-db:/var/lib/postgresql/data
+    healthcheck:
+      # The server applies migrations on boot, so it must not start against a
+      # database that is still initialising.
+      test: ["CMD-SHELL", "pg_isready -U noxtrail -d noxtrail"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    image: noxtrail-server:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://noxtrail:${NOXTRAIL_DB_PASSWORD}@db:5432/noxtrail
+      BIND: 0.0.0.0:8901
+      # Mail for confirming invited addresses (docs/13). Empty: off.
+      NOXTRAIL_SMTP_URL: ${NOXTRAIL_SMTP_URL:-}
+      NOXTRAIL_MAIL_FROM: ${NOXTRAIL_MAIL_FROM:-}
+    # Bound to loopback on purpose: put a reverse proxy in front for TLS.
+    # Session tokens over plain HTTP on a public interface would be a gift.
+    ports:
+      - "127.0.0.1:8901:8901"
+    # The profiles themselves. Without a volume they lived in the container and
+    # went with it at the first rebuild, leaving a database that lists versions
+    # whose bytes are gone. Back this up together with noxtrail-db (docs/14).
+    volumes:
+      - noxtrail-bundles:/var/lib/noxtrail/bundles
+
+volumes:
+  noxtrail-db:
+  noxtrail-bundles:

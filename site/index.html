@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="{{DESCRIPTION}}">
+  <title>Noxtrail — {{TAGLINE}}</title>
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="alternate" hreflang="{{OTHER_LANG}}" href="{{OTHER_PAGE}}">
+</head>
+<body>
+  <header class="wrap topbar">
+    <a class="wordmark" href="{{HOME}}"><img src="icon.png" width="30" height="30" alt="">Noxtrail</a>
+    <a class="language" href="{{OTHER_PAGE}}" lang="{{OTHER_LANG}}">{{OTHER_LABEL}}</a>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <img class="mark" src="icon.png" width="104" height="104" alt="">
+      <h1 id="title">Noxtrail</h1>
+      <p class="tagline">{{TAGLINE}}</p>
+      <p class="intro">{{DESCRIPTION}}</p>
+      {{DOWNLOAD}}
+      <p class="version">Windows 10 / 11 · x64 · {{VERSION}}</p>
+    </section>
+    <section class="features" aria-label="{{FEATURES}}">
+      <article><h2>{{PROFILES}}</h2><p>{{PROFILES_DESCRIPTION}}</p></article>
+      <article><h2>{{LINKS}}</h2><p>{{LINKS_DESCRIPTION}}</p></article>
+      <article><h2>{{NETWORK}}</h2><p>{{NETWORK_DESCRIPTION}}</p></article>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <span>{{FORK}} <a href="https://github.com/polkovniksyaz">polkovniksyaz</a></span>
+    <a href="https://github.com/polkovniksyaz/noxtrail">GitHub · Noxtrail</a>
+    <span><a href="https://github.com/furyteamtop/fury-antidetect-browser">{{SOURCE}}</a> · <a href="https://github.com/furyteamtop">{{AUTHOR}}</a></span>
+    <a href="LICENSE">AGPL-3.0</a>
+    <a href="NOTICE">NOTICE</a>
+  </footer>
+</body>
+</html>

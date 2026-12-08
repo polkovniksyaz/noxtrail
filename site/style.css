@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.55 system-ui, sans-serif;
+  color: #eff0f3;
+  background: #101114;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; text-underline-offset: .24em; }
+a:focus-visible { outline: 2px solid #d6dae1; outline-offset: 5px; }
+.wrap { width: min(1056px, calc(100% - 48px)); margin-inline: auto; }
+.topbar, .footer { display: flex; align-items: center; gap: 16px 32px; }
+.topbar { justify-content: space-between; min-height: 73px; border-bottom: 1px solid #2c2f35; }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 680; text-decoration: none; }
+.language { font-size: 14px; color: #c1c5cf; }
+.hero {
+  margin: 28px 0 16px;
+  padding: clamp(44px, 10vw, 110px) 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0, #32363f 0%, #17191e 55%, #14161a 100%);
+  border: 1px solid #353941;
+  border-radius: 20px;
+}
+.mark { display: block; margin: 0 auto 15px; }
+.hero h1 { margin: 0; font-size: clamp(3rem, 11vw, 7rem); line-height: 1; letter-spacing: -.075em; font-weight: 730; }
+.tagline { margin: 20px 0 0; font-size: clamp(1.05rem, 3vw, 1.4rem); font-weight: 600; }
+.intro { margin: 11px auto 28px; max-width: 470px; color: #c0c5d0; }
+.download { display: inline-block; padding: 11px 20px; border-radius: 9px; background: #eef0f4; color: #15171c; font-weight: 650; text-decoration: none; }
+.download:hover { background: white; }
+.version, .availability { font-size: 13px; margin: 12px 0 0; color: #a9afbc; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.features article { padding: 21px 24px; border: 1px solid #2c2f35; border-radius: 13px; background: #15171b; }
+.features h2 { margin: 0 0 6px; font-size: 1.02rem; }
+.features p { margin: 0; color: #b7bdc8; font-size: 14px; }
+.footer { flex-wrap: wrap; margin-block: 36px 0; border-top: 1px solid #2c2f35; padding: 20px 0 32px; color: #b7bdc8; font-size: 13px; }
+
+@media (max-width: 660px) {
+  .wrap { width: calc(100% - 28px); }
+  .features { grid-template-columns: 1fr; }
+  .footer { row-gap: 9px; }
+}

@@ -1,0 +1,275 @@
+{
+  "processors": [
+    {
+      "id": "intel-core-i3-10100",
+      "name": "Intel Core i3-10100",
+      "threads": 8
+    },
+    {
+      "id": "intel-core-i3-12100f",
+      "name": "Intel Core i3-12100F",
+      "threads": 8
+    },
+    {
+      "id": "intel-core-i3-13100f",
+      "name": "Intel Core i3-13100F",
+      "threads": 8
+    },
+    {
+      "id": "intel-core-i5-9400f",
+      "name": "Intel Core i5-9400F",
+      "threads": 6
+    },
+    {
+      "id": "intel-core-i5-10400",
+      "name": "Intel Core i5-10400",
+      "threads": 12
+    },
+    {
+      "id": "intel-core-i5-11400h",
+      "name": "Intel Core i5-11400H",
+      "threads": 12
+    },
+    {
+      "id": "intel-core-i5-12400f",
+      "name": "Intel Core i5-12400F",
+      "threads": 12
+    },
+    {
+      "id": "intel-core-i5-12450h",
+      "name": "Intel Core i5-12450H",
+      "threads": 12
+    },
+    {
+      "id": "intel-core-i5-1235u",
+      "name": "Intel Core i5-1235U",
+      "threads": 12
+    },
+    {
+      "id": "intel-core-i5-13400f",
+      "name": "Intel Core i5-13400F",
+      "threads": 16
+    },
+    {
+      "id": "intel-core-i5-13600k",
+      "name": "Intel Core i5-13600K",
+      "threads": 20
+    },
+    {
+      "id": "intel-core-i5-14600k",
+      "name": "Intel Core i5-14600K",
+      "threads": 20
+    },
+    {
+      "id": "intel-core-i7-10700k",
+      "name": "Intel Core i7-10700K",
+      "threads": 16
+    },
+    {
+      "id": "intel-core-i7-11700k",
+      "name": "Intel Core i7-11700K",
+      "threads": 16
+    },
+    {
+      "id": "intel-core-i7-12700k",
+      "name": "Intel Core i7-12700K",
+      "threads": 20
+    },
+    {
+      "id": "intel-core-i7-13700k",
+      "name": "Intel Core i7-13700K",
+      "threads": 24
+    },
+    {
+      "id": "intel-core-i7-14700k",
+      "name": "Intel Core i7-14700K",
+      "threads": 28
+    },
+    {
+      "id": "intel-core-i9-12900k",
+      "name": "Intel Core i9-12900K",
+      "threads": 24
+    },
+    {
+      "id": "intel-core-i9-13900k",
+      "name": "Intel Core i9-13900K",
+      "threads": 32
+    },
+    {
+      "id": "intel-core-i9-14900k",
+      "name": "Intel Core i9-14900K",
+      "threads": 32
+    },
+    {
+      "id": "amd-ryzen-5-3600",
+      "name": "AMD Ryzen 5 3600",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-5-5500",
+      "name": "AMD Ryzen 5 5500",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-5-5600",
+      "name": "AMD Ryzen 5 5600",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-5-5600x",
+      "name": "AMD Ryzen 5 5600X",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-5-7600",
+      "name": "AMD Ryzen 5 7600",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-5-7600x",
+      "name": "AMD Ryzen 5 7600X",
+      "threads": 12
+    },
+    {
+      "id": "amd-ryzen-7-3700x",
+      "name": "AMD Ryzen 7 3700X",
+      "threads": 16
+    },
+    {
+      "id": "amd-ryzen-7-5700x",
+      "name": "AMD Ryzen 7 5700X",
+      "threads": 16
+    },
+    {
+      "id": "amd-ryzen-7-5800x3d",
+      "name": "AMD Ryzen 7 5800X3D",
+      "threads": 16
+    },
+    {
+      "id": "amd-ryzen-7-7700x",
+      "name": "AMD Ryzen 7 7700X",
+      "threads": 16
+    },
+    {
+      "id": "amd-ryzen-7-7800x3d",
+      "name": "AMD Ryzen 7 7800X3D",
+      "threads": 16
+    },
+    {
+      "id": "amd-ryzen-9-5900x",
+      "name": "AMD Ryzen 9 5900X",
+      "threads": 24
+    },
+    {
+      "id": "amd-ryzen-9-5950x",
+      "name": "AMD Ryzen 9 5950X",
+      "threads": 32
+    },
+    {
+      "id": "amd-ryzen-9-7900x",
+      "name": "AMD Ryzen 9 7900X",
+      "threads": 24
+    },
+    {
+      "id": "amd-ryzen-9-7950x",
+      "name": "AMD Ryzen 9 7950X",
+      "threads": 32
+    }
+  ],
+  "graphics": [
+    {
+      "name": "NVIDIA GeForce RTX 4060",
+      "persona_id": "win11-rtx4060-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3060",
+      "persona_id": "win11-rtx3060-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 4070",
+      "persona_id": "win11-rtx4070-2560x1440"
+    },
+    {
+      "name": "NVIDIA GeForce GTX 1650",
+      "persona_id": "win11-gtx1650-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "persona_id": "win11-rtx3050-1366x768"
+    },
+    {
+      "name": "AMD Radeon RX 6600",
+      "persona_id": "win11-rx6600-1920x1080"
+    },
+    {
+      "name": "Intel(R) Iris(R) Xe Graphics",
+      "persona_id": "win11-iris-xe-1920x1080"
+    },
+    {
+      "name": "Intel(R) UHD Graphics 620",
+      "persona_id": "win11-uhd620-1366x768"
+    },
+    {
+      "name": "NVIDIA GeForce GTX 1060 6GB",
+      "persona_id": "win10-gtx1060-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce GTX 1660",
+      "persona_id": "win11-gtx1660-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3070",
+      "persona_id": "win11-rtx3070-2560x1440"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 2060",
+      "persona_id": "win11-rtx2060-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "persona_id": "win11-rtx4060laptop-1920x1080"
+    },
+    {
+      "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "persona_id": "win11-rtx3060laptop-1920x1080"
+    },
+    {
+      "name": "AMD Radeon RX 580",
+      "persona_id": "win10-rx580-1920x1080"
+    },
+    {
+      "name": "AMD Radeon RX 7600",
+      "persona_id": "win11-rx7600-2560x1440"
+    },
+    {
+      "name": "Intel(R) UHD Graphics 630",
+      "persona_id": "win11-uhd630-1920x1080"
+    }
+  ],
+  "distributions": [
+    {
+      "id": "ubuntu",
+      "name": "Ubuntu"
+    },
+    {
+      "id": "debian",
+      "name": "Debian"
+    },
+    {
+      "id": "fedora",
+      "name": "Fedora"
+    },
+    {
+      "id": "mint",
+      "name": "Linux Mint"
+    },
+    {
+      "id": "arch",
+      "name": "Arch Linux"
+    },
+    {
+      "id": "opensuse",
+      "name": "openSUSE"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+# Publishing Noxtrail updates
+
+The desktop updater reads only this fork's `latest.json` and verifies installer
+signatures with Noxtrail's embedded public key. It never replaces Noxtrail with Fury.
+The matching private key is kept outside the repository. Do not commit it, put it
+inside an installer, or embed a GitHub access token in the application.
+
+1. Change the workspace and desktop package versions together and update the lockfiles.
+2. Build and verify the Windows installer with isolated test data.
+3. Set `NOXTRAIL_UPDATER_KEY` to the private signing-key path. Set
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if the key is encrypted.
+4. Run `node tools/release/windows-feed.mjs path/to/Noxtrail_<version>_x64-setup.exe`.
+5. Review the installer, signature, `latest.json`, `SHA256SUMS` and matching source commit.
+6. When publication is authorized, attach those files to a stable `v<version>` release.
+
+The helper only signs and prepares files locally; it does not upload or publish anything.
+Public users cannot fetch assets from a private repository. Until releases are publicly
+available, the app reports that its update feed is unpublished/unavailable. Opening the
+repository and publishing its first release are separate decisions.
+
+Automatic update checks run after unlocking and every six hours while the app stays open.
+The user can disable checks/installation in Settings → About. If profiles, pending launches
+or a core installation are active, installation is refused. A download is verified before
+the idle agent is stopped. Unsigned or modified installers cannot be installed by this path.
+
+## Browser core
+
+The current compatible core is Fury **0.8.4**, Chromium **158**, downloaded directly from
+the original project's GitHub release. The archive URL, exact length and SHA-256 are pinned
+in `agent/src/core_download.rs`. Downloading an arbitrary latest upstream release could
+silently break compatibility, so a new pin needs its own checks and source change.
+
+Upstream source and licenses remain linked in the root README and NOTICE. Full Chromium
+and proprietary Widevine binaries are not committed to this source repository.
