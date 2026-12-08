@@ -32,8 +32,7 @@ export function TitleBar() {
       if (action === "drag") await appWindow.startDragging();
     } catch { setError(ru ? "Не удалось выполнить действие с окном." : "Could not control the window."); }
   };
-  const directions = ["North", "NorthEast", "East", "SouthEast", "South", "SouthWest", "West", "NorthWest"] as const;
-  return <><header className="noxTitleBar" aria-label={ru ? "Окно Noxtrail" : "Noxtrail window"}>
+  return <header className="noxTitleBar" aria-label={ru ? "Окно Noxtrail" : "Noxtrail window"}>
     <div className="titleBarDrag" onMouseDown={event => {
       if (event.button !== 0) return;
       event.preventDefault(); void run(event.detail === 2 ? "maximize" : "drag");
@@ -44,13 +43,5 @@ export function TitleBar() {
       <button type="button" title={maximized ? (ru ? "Восстановить окно" : "Restore window") : (ru ? "Развернуть" : "Maximize")} aria-label={maximized ? (ru ? "Восстановить окно" : "Restore window") : (ru ? "Развернуть" : "Maximize")} onClick={() => void run("maximize")}><Icon name={maximized ? "restore" : "maximize"} size={13} /></button>
       <button className="titleBarClose" type="button" title={ru ? "Закрыть Noxtrail" : "Close Noxtrail"} aria-label={ru ? "Закрыть Noxtrail" : "Close Noxtrail"} onClick={() => void run("close")}><Icon name="close" size={16} /></button>
     </div>
-  </header>
-    {!maximized && <div className="noxResizeHandles" aria-hidden="true">
-      {directions.map(direction => <div key={direction} data-direction={direction} onMouseDown={event => {
-        if (event.button !== 0) return;
-        event.preventDefault(); event.stopPropagation();
-        void getCurrentWindow().startResizeDragging(direction).catch(() => setError(ru ? "Не удалось изменить размер окна." : "Could not resize the window."));
-      }} />)}
-    </div>}
-  </>;
+  </header>;
 }
