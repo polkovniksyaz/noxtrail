@@ -73,6 +73,7 @@ pub async fn run(shared: &Shared) -> Result<PathBuf> {
     let client = reqwest::Client::builder()
         .user_agent(concat!("Noxtrail/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(20))
+        .read_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(30 * 60)).https_only(true).build()?;
     let dir = DownloadDir(crate::paths::data_dir().join("downloads").join(uuid::Uuid::now_v7().to_string()));
     std::fs::create_dir_all(&dir.0)?;
