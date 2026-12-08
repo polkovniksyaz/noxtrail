@@ -38,7 +38,7 @@ The upstream code also includes a local API, automation tools and a self-hosted 
 
 ## Project status
 
-Development currently focuses on **Windows x64**. Noxtrail's Windows application and installer have been built and tested locally. macOS/Linux source inherited from Fury is included; Noxtrail releases for those platforms have not been validated.
+Noxtrail **0.1.0 is for Windows x64**. The Windows application and installer have been built locally. The current release channel provides Windows installers.
 
 Noxtrail starts its own version series at **0.1.0**, independently of the original Fury version.
 
