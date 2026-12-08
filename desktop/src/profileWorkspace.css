@@ -1,4 +1,14 @@
 /* Noxtrail palette and the desktop workspace shared by every section. */
+.noxResizeHandles { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
+.noxResizeHandles > div { position: absolute; pointer-events: auto; }
+.noxResizeHandles [data-direction="North"] { top: 0; left: 8px; right: 8px; height: 5px; cursor: n-resize; }
+.noxResizeHandles [data-direction="South"] { bottom: 0; left: 8px; right: 8px; height: 5px; cursor: s-resize; }
+.noxResizeHandles [data-direction="West"] { left: 0; top: 8px; bottom: 8px; width: 5px; cursor: w-resize; }
+.noxResizeHandles [data-direction="East"] { right: 0; top: 8px; bottom: 8px; width: 5px; cursor: e-resize; }
+.noxResizeHandles [data-direction="NorthWest"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nw-resize; }
+.noxResizeHandles [data-direction="NorthEast"] { top: 0; right: 0; width: 8px; height: 8px; cursor: ne-resize; }
+.noxResizeHandles [data-direction="SouthWest"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: sw-resize; }
+.noxResizeHandles [data-direction="SouthEast"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: se-resize; }
 :root {
   --bg: #101114;
   --surface: #191b20;

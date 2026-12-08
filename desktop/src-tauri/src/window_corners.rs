@@ -3,28 +3,35 @@
 //! Small native window corners, including the undecorated Windows 10 frame.
 use std::sync::{Arc, Mutex};
 use windows_sys::Win32::{
-    Foundation::{HWND, RECT},
+    Foundation::{HWND, POINT, RECT},
     Graphics::{
         Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUNDSMALL},
-        Gdi::{CreateRoundRectRgn, DeleteObject, GetMonitorInfoW, MonitorFromWindow,
+        Gdi::{ClientToScreen, CreateRoundRectRgn, DeleteObject, GetMonitorInfoW, MonitorFromWindow,
               SetWindowRgn, HRGN, MONITORINFO, MONITOR_DEFAULTTONEAREST},
     },
-    UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::{GetWindowRect, IsZoomed}},
+    UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::{GetClientRect, GetWindowRect, IsZoomed}},
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Geometry { width: i32, height: i32, dpi: u32, square: bool }
+struct Geometry { left: i32, top: i32, width: i32, height: i32, dpi: u32, square: bool }
 
-fn rounded_region(width: i32, height: i32, dpi: u32) -> HRGN {
+fn rounded_region(left: i32, top: i32, width: i32, height: i32, dpi: u32) -> HRGN {
     let diameter = ((12 * dpi.max(96) + 48) / 96) as i32;
     // GDI's rounded rectangle excludes its bottom/right coordinate minus one.
-    unsafe { CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter) }
+    unsafe { CreateRoundRectRgn(left, top, left + width + 1, top + height + 1, diameter, diameter) }
 }
 
 fn geometry(hwnd: HWND) -> Option<Geometry> {
     let mut rect = RECT::default();
     if unsafe { GetWindowRect(hwnd, &mut rect) } == 0 { return None }
-    let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+    // Windows 10 retains an 8px non-client resize frame even with decorations
+    // disabled. A region covering that frame makes it opaque white. Only expose
+    // the client surface; the title-bar component supplies inner resize grips.
+    let mut client = RECT::default();
+    let mut origin = POINT::default();
+    if unsafe { GetClientRect(hwnd, &mut client) } == 0
+        || unsafe { ClientToScreen(hwnd, &mut origin) } == 0 { return None }
+    let (width, height) = (client.right, client.bottom);
     if width <= 0 || height <= 0 { return None }
     let mut monitor = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
     let full_screen = unsafe {
@@ -32,7 +39,8 @@ fn geometry(hwnd: HWND) -> Option<Geometry> {
             && rect.left == monitor.rcMonitor.left && rect.top == monitor.rcMonitor.top
             && rect.right == monitor.rcMonitor.right && rect.bottom == monitor.rcMonitor.bottom
     };
-    Some(Geometry { width, height, dpi: unsafe { GetDpiForWindow(hwnd) },
+    Some(Geometry { left: origin.x - rect.left, top: origin.y - rect.top,
+        width, height, dpi: unsafe { GetDpiForWindow(hwnd) },
         square: full_screen || unsafe { IsZoomed(hwnd) } != 0 })
 }
 
@@ -47,7 +55,7 @@ fn update_region(handle: usize, previous: &Mutex<Option<Geometry>>) {
         *previous = Some(next);
     }
     let region = if next.square { std::ptr::null_mut() }
-        else { rounded_region(next.width, next.height, next.dpi) };
+        else { rounded_region(next.left, next.top, next.width, next.height, next.dpi) };
     if !next.square && region.is_null() {
         *previous.lock().unwrap_or_else(|e| e.into_inner()) = None;
         return;
@@ -86,7 +94,7 @@ mod tests {
     #[test]
     fn corners_are_cut_without_cropping_the_window_edges() {
         for dpi in [96, 144, 192] {
-            let region = rounded_region(1280, 800, dpi);
+            let region = rounded_region(0, 0, 1280, 800, dpi);
             assert!(!region.is_null());
             let mut bounds = RECT::default();
             unsafe {
@@ -99,6 +107,21 @@ mod tests {
                 }
                 DeleteObject(region);
             }
+        }
+    }
+    #[test]
+    fn windows_ten_resize_frame_is_outside_the_visible_region() {
+        let region = rounded_region(8, 0, 1287, 807, 96);
+        let mut bounds = RECT::default();
+        unsafe {
+            GetRgnBox(region, &mut bounds);
+            assert_eq!((bounds.left, bounds.top, bounds.right, bounds.bottom), (8, 0, 1295, 807));
+            assert_eq!(PtInRegion(region, 0, 400), 0);
+            assert_eq!(PtInRegion(region, 1302, 400), 0);
+            assert_eq!(PtInRegion(region, 650, 814), 0);
+            assert_ne!(PtInRegion(region, 8, 400), 0);
+            assert_ne!(PtInRegion(region, 1294, 400), 0);
+            DeleteObject(region);
         }
     }
 }
