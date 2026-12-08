@@ -208,11 +208,8 @@ impl Relay {
         self
     }
 
-    /// Where the launcher points the first tab. Carries the token, and the
-    /// token is what makes the page answer: `http://noxtrail.invalid/` on its own
-    /// is forwarded upstream like any other name and fails the way a name that
-    /// does not resolve fails through any proxy.
-    pub fn start_url(&self) -> String {
+    /// Token-protected diagnostic base; never opened automatically.
+    pub fn diagnostic_base_url(&self) -> String {
         format!("http://{START_HOST}/{}/", self.token)
     }
 
@@ -231,40 +228,7 @@ impl Relay {
         self
     }
 
-    /// Bind on loopback only and serve until the returned handle is dropped.
-    /// Port 0 asks the OS for a free port, which is what the launcher uses.
-    /// The probe's address for the start page's link, once there is a port.
-    fn probe_href(&self) -> Option<String> {
-        self.port.get().map(|p| format!("http://127.0.0.1:{p}/{}/probe/", self.token))
-    }
-
-    /// How to name this profile's exit on the start page.
-    ///
-    /// Host and port only — never the credentials. The page is rendered inside
-    /// the profile's own browser, where any site it later visits could read the
-    /// document if something went wrong; a proxy password does not belong
-    /// anywhere near that.
-    fn upstream_label(&self) -> String {
-        let (host, port, scheme) = match &self.upstream {
-            Upstream::Http { host, port, tls, .. } => (host, port, if *tls { "https" } else { "http" }),
-            Upstream::Socks5 { host, port, .. } => (host, port, "socks5"),
-            // The peer's address is in the config the operator pasted and is
-            // not a secret, but it is not reached through this struct — and
-            // naming the exit is a courtesy, not a contract, so "wireguard" is
-            // the honest answer rather than an address dug out for display.
-            Upstream::WireGuard(..) => return "wireguard".to_string(),
-            // The node's server is in its config, not a secret, but the kind
-            // is what tells the operator which of their proxies this is.
-            Upstream::Mihomo(m) => return format!("mihomo {}", m.node().kind()),
-            // Named on the start page in the plainest words available, because
-            // this is the one mode where the answer to "where does this come
-            // out" is "here", and an operator who forgot they ticked it should
-            // learn so from the first tab rather than from a ban.
-            Upstream::Direct => return "no proxy — this machine's own address".to_string(),
-        };
-        format!("{scheme}://{host}:{port}")
-    }
-
+    /// Bind on loopback and serve token-protected diagnostics on request.
     pub async fn serve(self, port: u16) -> anyhow::Result<(u16, tokio::task::JoinHandle<()>)> {
         let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port))).await?;
         let bound = listener.local_addr()?.port();
@@ -301,15 +265,10 @@ impl Relay {
         let (head, leftover) = read_request_head(&mut client).await?;
         let (method, target) = parse_request_line(&head).ok_or(RelayError::BadRequest)?;
 
-        // The start page is answered here rather than fetched from anywhere.
+        // Explicit diagnostics are served locally on token-protected paths.
+        // The automatic landing page has been removed.
         //
-        // AdsPower opens a page on its own servers at launch, which tells the
-        // vendor every time an operator starts a profile and from which exit.
-        // Serving it from the relay keeps that entirely local: the check that
-        // the proxy works happens inside the same component that provides the
-        // proxy, and nothing about the launch leaves the machine.
-        //
-        // And answered ONLY on the tokened path. The first version answered
+        // Only the tokened path is answered. The first version answered
         // every request for `noxtrail.invalid`, which handed any page in the
         // profile a one-line test: `fetch("http://noxtrail.invalid/", {mode:
         // "no-cors"})` resolves here and throws in every real browser, whose
@@ -320,11 +279,6 @@ impl Relay {
         if method != "CONNECT" {
             if let Some(route) = self.route(&target, &head) {
                 let (status, content_type, body): (&str, &str, std::borrow::Cow<'static, str>) = match route {
-                    Route::Start => (
-                        "200 OK",
-                        "text/html; charset=utf-8",
-                        start_page(&self.upstream_label(), self.probe_href().as_deref()).into(),
-                    ),
                     Route::Probe => ("200 OK", "text/html; charset=utf-8", PROBE_HTML.into()),
                     Route::ProbeJs => ("200 OK", "application/javascript; charset=utf-8", PROBE_JS.into()),
                     Route::ProbeSw => ("200 OK", "application/javascript; charset=utf-8", PROBE_SW.into()),
@@ -1219,26 +1173,11 @@ fn find_headers_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n").map(|p| p + 4)
 }
 
-/// Minimal HTML escaping for the one value the start page interpolates.
-fn escape_html(raw: &str) -> String {
-    raw.chars()
-        .map(|c| match c {
-            '&' => "&amp;".to_string(),
-            '<' => "&lt;".to_string(),
-            '>' => "&gt;".to_string(),
-            '"' => "&quot;".to_string(),
-            '\'' => "&#39;".to_string(),
-            other => other.to_string(),
-        })
-        .collect()
-}
-
 /// What the relay answers itself, on the tokened path of either of its two
 /// names: `noxtrail.invalid` (the start page) and its own loopback address (the
 /// probe, which needs a secure context — see `probe_url`).
 #[derive(Debug, PartialEq)]
 enum Route {
-    Start,
     Probe,
     ProbeJs,
     ProbeSw,
@@ -1263,7 +1202,7 @@ impl Relay {
         let path = path.split('?').next().unwrap_or(path);
         let rest = path.strip_prefix('/')?.strip_prefix(self.token.as_str())?;
         Some(match rest {
-            "/" | "" => Route::Start,
+            "/" | "" => Route::Missing,
             "/probe/" | "/probe" => Route::Probe,
             "/probe/probe.js" => Route::ProbeJs,
             "/probe/sw-probe.js" => Route::ProbeSw,
@@ -1500,89 +1439,6 @@ fn base64(input: &[u8]) -> String {
     out
 }
 
-/// The page a profile opens on.
-///
-/// Everything it reports is measured in the page itself, by the browser being
-/// tested — which is the only way to check a disguise: what the operator needs
-/// to see is what a site would see, not what the configuration intended.
-fn start_page(exit: &str, probe: Option<&str>) -> String {
-    // Escaped here rather than by the caller. The function that interpolates is
-    // the one that has to be safe: a caller that forgets is a bug nobody sees
-    // until a proxy hostname contains a bracket.
-    let exit = escape_html(exit);
-    // The full detect-suite probe, one click away. The page above measures ten
-    // things; the probe measures every vector the suite knows, across workers
-    // and iframes, in a secure context — see `Route::Probe`.
-    let probe = probe
-        .map(|href| format!(r#"<p class="sub" style="margin-top:8px"><a href="{}" style="color:#e0552f">Full probe — every vector, every context →</a></p>"#, escape_html(href)))
-        .unwrap_or_default();
-    format!(
-        r##"<!doctype html><meta charset="utf-8"><title>Fury</title>
-<style>
- :root{{color-scheme:dark}}
- body{{margin:0;background:#0e1013;color:#e8eaed;
-   font:14px/1.6 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}}
- main{{width:min(620px,92vw);padding:28px 0}}
- h1{{margin:0 0 4px;font-size:20px;color:#e0552f}}
- p.sub{{margin:0 0 24px;color:#9aa3b0;font-size:13px}}
- dl{{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:0 0 20px;font-size:13px}}
- dt{{color:#6b7480}} dd{{margin:0;overflow-wrap:anywhere}}
- /* Deliberately not a monospace stack. The font filter narrows the list to the
-    persona's fonts, so a Windows profile on a Mac has no monospace face that
-    actually exists on the host — and text asking for one renders as nothing at
-    all. That is a real defect in the filter, recorded in docs/09; this page
-    must not be the thing that hides it. */
- code{{font-family:inherit;font-size:12.5px;color:#e8eaed}}
- .v{{padding:10px 14px;border-radius:8px;font-size:13px}}
- .ok{{background:rgba(76,175,125,.1);color:#4caf7d}}
- .bad{{background:rgba(224,160,48,.1);color:#e0a030}}
-</style>
-<main>
- <h1>Fury</h1>
- <p class="sub">What this profile reports right now, measured in this page. Nothing here left your machine.</p>
- <dl id="facts"></dl>
- <div id="verdict" class="v"></div>
- <p class="sub" style="margin-top:20px">Exit: <code>{exit}</code></p>
- {probe}
-</main>
-<script>
-const g=(f)=>{{try{{return f()}}catch(e){{return "—"}}}};
-const gl=g(()=>{{const c=document.createElement("canvas").getContext("webgl");
-  const d=c.getExtension("WEBGL_debug_renderer_info");
-  return c.getParameter(d.UNMASKED_RENDERER_WEBGL)}});
-const facts={{
- "Platform":navigator.platform,
- "User agent":navigator.userAgent,
- "Languages":navigator.languages.join(", "),
- "Time zone":Intl.DateTimeFormat().resolvedOptions().timeZone,
- "Screen":screen.width+"×"+screen.height+" (usable "+screen.availWidth+"×"+screen.availHeight+")",
- "GPU":gl,
- "CPU · RAM":navigator.hardwareConcurrency+" cores · "+(navigator.deviceMemory||"?")+" GB",
- "Touch points":navigator.maxTouchPoints,
- "navigator.webdriver":String(navigator.webdriver),
-}};
-const dl=document.getElementById("facts");
-for(const[k,v]of Object.entries(facts)){{
- dl.insertAdjacentHTML("beforeend","<dt></dt><dd><code></code></dd>");
- dl.children[dl.children.length-2].textContent=k;
- dl.lastElementChild.firstChild.textContent=v;
-}}
-// The checks a site would actually run: does the platform agree with the user
-// agent, and does the GPU belong to the operating system being claimed.
-const ua=navigator.userAgent, mac=/Mac OS X/.test(ua), win=/Windows NT/.test(ua);
-const problems=[];
-if(mac&&navigator.platform!=="MacIntel")problems.push("macOS user agent with platform "+navigator.platform);
-if(win&&navigator.platform!=="Win32")problems.push("Windows user agent with platform "+navigator.platform);
-if(mac&&/NVIDIA|Direct3D/.test(gl))problems.push("macOS user agent with a Windows GPU string");
-if(win&&/Metal|Apple/.test(gl))problems.push("Windows user agent with an Apple GPU string");
-if(navigator.webdriver)problems.push("navigator.webdriver is true");
-const v=document.getElementById("verdict");
-v.className="v "+(problems.length?"bad":"ok");
-v.textContent=problems.length?problems.join(" · "):"Consistent — the platform, the user agent and the GPU agree.";
-</script>"##
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1816,11 +1672,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_start_page_names_an_https_proxy_as_https() {
-        let r = Relay::new(Upstream::Http { host: "h".into(), port: 1, auth: None, tls: true });
-        assert_eq!(r.upstream_label(), "https://h:1");
-    }
 
     /// A listener that accepts one connection and then does what `then` says.
     ///
@@ -1939,6 +1790,9 @@ mod tests {
     /// a name — and the OS resolver reads it as 127.0.0.1 (inet_aton). The
     /// same path a public name with a private answer takes (sslip.io, DNS
     /// rebinding), without needing the network to test it.
+    // The abbreviated IPv4 spelling below is resolved by Unix inet_aton.
+    // Windows rejects that spelling before any connection is attempted.
+    #[cfg(unix)]
     #[tokio::test]
     async fn with_no_proxy_a_name_that_resolves_here_is_refused() {
         let l = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
@@ -2336,8 +2190,8 @@ mod tests {
         let r = Relay::new(Upstream::Http { host: "h".into(), port: 1, auth: None, tls: false });
         let t = r.token.clone();
         // With the token: answered, in both request forms.
-        assert_eq!(r.route(&format!("http://noxtrail.invalid/{t}/"), ""), Some(Route::Start));
-        assert_eq!(r.route(&format!("/{t}/"), "Host: noxtrail.invalid\r\n"), Some(Route::Start));
+        assert_eq!(r.route(&format!("http://noxtrail.invalid/{t}/"), ""), Some(Route::Missing));
+        assert_eq!(r.route(&format!("/{t}/"), "Host: noxtrail.invalid\r\n"), Some(Route::Missing));
         assert_eq!(r.route(&format!("http://noxtrail.invalid:80/{t}/probe/"), ""), Some(Route::Probe));
         assert_eq!(r.route(&format!("http://noxtrail.invalid/{t}/probe/probe.js?x=1"), ""), Some(Route::ProbeJs));
         assert_eq!(r.route(&format!("http://noxtrail.invalid/{t}/nothing"), ""), Some(Route::Missing));
@@ -2357,13 +2211,6 @@ mod tests {
         assert_eq!(r.route(&format!("http://127.0.0.1:4445/{t}/probe/"), ""), None);
     }
 
-    #[test]
-    fn the_start_page_escapes_what_it_prints() {
-        // The exit label comes from a proxy hostname the operator typed. It is
-        // shown, so it must not be able to close the tag it sits in.
-        let page = start_page("<script>alert(1)</script>", None);
-        assert!(!page.contains("<script>alert(1)"), "exit label was not escaped");
-    }
 
     #[test]
     fn rewrites_absolute_uri_to_origin_form() {

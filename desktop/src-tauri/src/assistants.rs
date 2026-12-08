@@ -379,6 +379,6 @@ mod tests {
     #[test]
     fn the_skill_is_the_one_the_server_sends() {
         assert!(SKILL.lines().take(2).eq(["---", "name: noxtrail"]));
-        assert!(SKILL.contains("fury_read_page"));
+        assert!(SKILL.contains("noxtrail_read_page"));
     }
 }

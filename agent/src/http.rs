@@ -778,7 +778,10 @@ mod tests {
         // SAFETY: the mutex above is what makes this single-threaded.
         unsafe {
             std::env::set_var("NOXTRAIL_HOME", &home);
+            #[cfg(unix)]
             std::env::set_var("NOXTRAIL_SHELL_SOCKET", home.join("shell.sock"));
+            #[cfg(windows)]
+            std::env::set_var("NOXTRAIL_SHELL_SOCKET", format!(r"\\.\pipe\noxtrail-test-shell-{}", uuid::Uuid::now_v7()));
         }
         let agent = crate::ipc::Agent::new().await.expect("an agent in a scratch home");
 

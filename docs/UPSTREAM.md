@@ -18,6 +18,11 @@ and experimental measurements originated in Fury. They remain useful technical h
 their dates, benchmarks and platform results are not assertions that Noxtrail has repeated
 the same experiments. Start with the root README and DEVELOPMENT.md for this fork.
 
+Noxtrail's product version starts at 0.1.0. The inherited automation manifest's
+`fury` requirement is checked against upstream compatibility baseline 0.8.4;
+it is independent of the Noxtrail version. The automation API version still
+controls protocol compatibility.
+
 The license split is preserved: AGPL-3.0-or-later for application code, BSD-3-Clause for
 the Chromium patch series, Apache-2.0 for marked schemas, and the respective third-party
 licenses described in ../NOTICE. No proprietary Widevine binaries are distributed here.

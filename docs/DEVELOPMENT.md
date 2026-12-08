@@ -11,7 +11,6 @@ Start with the build commands and platform status in the root README.
 | `platform-rs/src` | Platform paths, IPC, permissions and process helpers |
 | `server/`, `deploy/` | Optional self-hosted team server and deployment resources |
 | `core/patches`, `core/build`, `core/verify` | Chromium patches, build and verification tools |
-| `site/` | Static Russian/English landing page generator |
 
 The full Chromium checkout and generated engine packages are intentionally excluded.
 Core build instructions inherited from Fury are under `core/` and the numbered documents;
@@ -22,7 +21,6 @@ see UPSTREAM.md for provenance. A desktop build is not a Chromium build.
 ```powershell
 npm --prefix desktop ci
 npm --prefix desktop run build
-python site/build.py --check
 python tools/ci/check-publication.py
 ```
 
@@ -39,7 +37,5 @@ untrusted test fixture; its README explains its purpose. It is not a deployment 
 
 ## GitHub automation
 
-The active CI only checks the desktop frontend, static site and publication invariants.
+The active CI checks the desktop frontend and publication invariants.
 It does not build Chromium, sign an installer, upload releases or deploy a server.
-Inherited Fury workflow examples are retained under `docs/upstream-workflows/` as
-inactive `.example` files. Configure and validate infrastructure before enabling them.

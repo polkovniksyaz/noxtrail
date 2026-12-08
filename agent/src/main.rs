@@ -169,11 +169,11 @@ async fn cmd_relay(args: &[String]) -> anyhow::Result<()> {
     tracing::info!(?upstream, "starting relay");
 
     let relay = Relay::new(upstream);
-    let start = relay.start_url();
+    let start = relay.diagnostic_base_url();
     let (bound, handle) = relay.serve(port).await?;
     tracing::info!(
         port = bound,
-        start_page = %start,
+        diagnostic_base = %start,
         "relay listening — launch the core with --proxy-server=http://127.0.0.1:{bound}"
     );
 
@@ -224,7 +224,7 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
             let upstream = parse_upstream(&url)?;
             tracing::info!(?upstream, "starting relay");
             let relay = Relay::new(upstream);
-            let start_page = relay.start_url();
+            let start_page = relay.diagnostic_base_url();
             let (port, handle) = relay.serve(0).await?;
             Some((port, handle, start_page))
         }
@@ -384,13 +384,10 @@ async fn cmd_launch(args: &[String]) -> anyhow::Result<()> {
     std::fs::create_dir_all(&profile_dir)?;
     launcher::forget_unclean_exit(&profile_dir);
 
-    // The first tab is the start page, as it is from the application, unless
-    // --url says otherwise. Without this the CLI opened chrome://newtab, and
-    // the page that shows what the profile reports -- and links the probe --
-    // was reachable only by knowing a 128-bit token nobody had printed.
+    // Open only an explicitly requested URL; Chromium restores saved tabs.
     let urls: Vec<String> = match opt("--url") {
         Some(u) => vec![u],
-        None => relay.iter().map(|(_, _, start)| start.clone()).collect(),
+        None => Vec::new(),
     };
 
     // What the app sets from the profile's name (patch 0904: the window title

@@ -73,6 +73,9 @@ pub struct AutomationManifest {
 /// the two equal.
 pub const AUTOMATION_API: u32 = 1;
 pub const OLDEST_AUTOMATION_API: u32 = 1;
+// `fury` in inherited package manifests names the upstream compatibility
+// baseline, not Noxtrail's independent 0.1.x product version.
+const UPSTREAM_COMPATIBILITY_VERSION: &str = "0.8.4";
 
 /// Why a package cannot run on this build. `needs` is the version the package
 /// asked for, as the card shows it.
@@ -132,7 +135,7 @@ fn compatibility(m: &AutomationManifest, fury_version: &str) -> Option<Incompati
 }
 
 fn mark_compatibility(m: &mut AutomationManifest) {
-    m.incompatible = compatibility(m, env!("CARGO_PKG_VERSION"));
+    m.incompatible = compatibility(m, UPSTREAM_COMPATIBILITY_VERSION);
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1362,7 +1365,7 @@ mod tests {
     #[test]
     fn the_package_checker_knows_this_automation_api() {
         let checker = include_str!("../../../examples/automations/check.py");
-        assert!(checker.contains(&format!("\nAUTOMATION_API = {AUTOMATION_API}\n")));
-        assert!(checker.contains(&format!("\nOLDEST_AUTOMATION_API = {OLDEST_AUTOMATION_API}\n")));
+        assert!(checker.lines().any(|line| line == format!("AUTOMATION_API = {AUTOMATION_API}")));
+        assert!(checker.lines().any(|line| line == format!("OLDEST_AUTOMATION_API = {OLDEST_AUTOMATION_API}")));
     }
 }

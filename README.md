@@ -70,9 +70,6 @@ npm --prefix desktop run dev
 
 The main repository is maintained by polkovniksyaz. Publishing the source does not grant write access to this repository.
 
-## The website
-
-[`site/`](site/) contains a small Russian/English landing page with project information and an optional installer download. It is generated locally by `python site/build.py`; a generated folder is not a hosted website. No external website or domain is configured by this repository.
 
 ## Credits and licensing
 

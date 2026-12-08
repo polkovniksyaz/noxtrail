@@ -14,6 +14,17 @@ inside an installer, or embed a GitHub access token in the application.
 6. When publication is authorized, attach those files to a stable `v<version>` release.
 
 The helper only signs and prepares files locally; it does not upload or publish anything.
+The release directory must contain only the Windows installer, its `.sig`, `latest.json`,
+`SHA256SUMS`, `LICENSE` and `NOTICE`. Keep logs, screenshots, test data, source checkouts
+and old installers outside that directory. The former local website is not distributed.
+Verify the directory and NSIS payload with:
+
+```powershell
+python tools/ci/check-publication.py
+python tools/release/check-package.py path/to/release
+```
+
+The package check uses 7-Zip to inspect the installer without running it.
 Public users cannot fetch assets from a private repository. Until releases are publicly
 available, the app reports that its update feed is unpublished/unavailable. Opening the
 repository and publishing its first release are separate decisions.

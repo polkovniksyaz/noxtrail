@@ -350,34 +350,10 @@ pub fn parse_location(raw: &str) -> Option<(f64, f64)> {
 }
 
 /// What to open on this launch.
-///
-/// The pages a profile is set to open on start open on EVERY launch. The
-/// browser also restores its previous session (see launcher.rs) and pages
-/// passed on top of a restored session are added to it, so a start page left
-/// open at the last close comes back twice. That is the price, chosen
-/// 10.11.2026: from 03.08 they opened on the first launch only, which made the
-/// setting do nothing from the second launch on, editing the list included,
-/// and was reported as "does not work". Telling which pages the session will
-/// bring back means reading its file, and Chromium 157 is moving that file
-/// under encryption (`Default/Sessions_Encrypted`).
-///
-/// With nothing configured, the start page opens on the first launch and
-/// never again: it is proof that the disguise and the exit are working, wanted
-/// once, and on the tenth launch it was a tab the operator closed by hand.
-///
-/// "Has it been opened before" is asked of the directory rather than of a flag
-/// in the database, for the same reason `running` is: a flag can be wrong after
-/// a crash, or after a bundle is unpacked from a colleague's machine, and the
-/// Sessions directory is the very thing the browser will read a moment later.
-fn start_urls_for(dir: &std::path::Path, configured: &[String], start_page: &str) -> Vec<String> {
-    if !configured.is_empty() {
-        return configured.to_vec();
-    }
-    if dir.join("Default").join("Sessions").is_dir() {
-        return Vec::new();
-    }
-    // The address carries this launch's token — see `Relay::start_url`.
-    vec![start_page.to_string()]
+/// Open only the user's configured pages. Chromium restores saved sessions;
+/// a new profile with no configured URLs gets its normal new tab.
+fn start_urls_for(configured: &[String]) -> Vec<String> {
+    configured.to_vec()
 }
 
 impl Agent {
@@ -3326,7 +3302,7 @@ impl Agent {
         // through WireGuard, the very same tunnel (`wg_stack::Shared`).
         let exit_upstream = proxy.map(|_| upstream.clone());
         let relay = crate::relay::Relay::new(upstream).blocking(blocked);
-        let start_page = relay.start_url();
+        let diagnostic_base = relay.diagnostic_base_url();
         let (relay_port, relay_task) = relay.serve(0).await?;
         // The detect-suite probe, on the relay's own loopback address rather
         // than on `noxtrail.invalid`, and the difference is not cosmetic: loopback
@@ -3339,7 +3315,7 @@ impl Agent {
         // start page; see `Relay::route`.
         let probe_url = format!(
             "http://127.0.0.1:{relay_port}/{}/probe/",
-            start_page.trim_end_matches('/').rsplit('/').next().unwrap_or_default()
+            diagnostic_base.trim_end_matches('/').rsplit('/').next().unwrap_or_default()
         );
 
         // A profile that pins neither its timezone nor its languages follows its
@@ -3659,8 +3635,8 @@ impl Agent {
             tracing::info!(profile = %profile.name, "last session ended uncleanly; its tabs will be restored");
         }
 
-        // The profile's own pages on every launch, the start page on the first.
-        let mut start_urls = start_urls_for(&dir, &profile.start_urls, &start_page);
+        // Open only the profile's configured pages, plus an incoming link if any.
+        let mut start_urls = start_urls_for(&profile.start_urls);
         if let Some(url) = startup_url {
             start_urls.retain(|configured| configured != &url);
             start_urls.insert(0, url);
@@ -4311,30 +4287,10 @@ mod tests {
     }
 
     #[test]
-    fn start_urls_open_on_every_launch_and_the_start_page_once() {
-        let tmp = std::env::temp_dir().join(format!("fury-su-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&tmp);
-        std::fs::create_dir_all(&tmp).unwrap();
-
-        // First launch: what the profile asks for.
-        assert_eq!(
-            start_urls_for(&tmp, &["https://shop.example/".to_string()], "http://noxtrail.invalid/t/"),
-            vec!["https://shop.example/".to_string()]
-        );
-        // First launch with nothing configured: the page that proves the
-        // disguise and the exit are working.
-        assert_eq!(start_urls_for(&tmp, &[], "http://noxtrail.invalid/t/"), vec!["http://noxtrail.invalid/t/".to_string()]);
-
-        // Once the browser has been here: the pages the profile is set to open
-        // still open, the start page does not.
-        std::fs::create_dir_all(tmp.join("Default").join("Sessions")).unwrap();
-        assert_eq!(
-            start_urls_for(&tmp, &["https://shop.example/".to_string()], "http://noxtrail.invalid/t/"),
-            vec!["https://shop.example/".to_string()]
-        );
-        assert!(start_urls_for(&tmp, &[], "http://noxtrail.invalid/t/").is_empty());
-
-        let _ = std::fs::remove_dir_all(&tmp);
+    fn startup_preserves_configured_urls_without_injecting_a_landing_page() {
+        assert!(start_urls_for(&[]).is_empty());
+        let urls = vec!["https://shop.example/".to_string(), "https://work.example/".to_string()];
+        assert_eq!(start_urls_for(&urls), urls);
     }
 
     #[test]
@@ -4452,7 +4408,15 @@ mod exit_check_tests {
         // SAFETY: the mutex above is what makes this single-threaded.
         unsafe { std::env::set_var("NOXTRAIL_HOME", &home) };
         let agent = super::Agent::new().await.expect("an agent in a scratch home");
+        #[cfg(unix)]
         let child = std::process::Command::new("sleep").arg("1").spawn().unwrap();
+        #[cfg(windows)]
+        let child = {
+            use std::os::windows::process::CommandExt;
+            std::process::Command::new("ping.exe").args(["-n", "2", "127.0.0.1"])
+                .creation_flags(0x0800_0000).stdout(std::process::Stdio::null())
+                .spawn().unwrap()
+        };
         agent.running.lock().await.insert(
             "p1".into(),
             super::Running {
@@ -4611,7 +4575,7 @@ mod double_launch_tests {
         unsafe {
             std::env::set_var("NOXTRAIL_HOME", &home);
             // Exists and is never run: the launch is stopped long before.
-            std::env::set_var("NOXTRAIL_CORE", "/usr/bin/true");
+            std::env::set_var("NOXTRAIL_CORE", std::env::current_exe().unwrap());
         }
         let agent = super::Agent::new().await.expect("an agent in a scratch home");
 

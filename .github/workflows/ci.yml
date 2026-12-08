@@ -30,5 +30,4 @@ jobs:
           python-version: '3.12'
       - run: npm --prefix desktop ci
       - run: npm --prefix desktop run build
-      - run: python site/build.py --check
       - run: python tools/ci/check-publication.py
