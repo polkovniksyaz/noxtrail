@@ -66,7 +66,9 @@ npm --prefix desktop run build
 npm --prefix desktop run dev
 ```
 
-[Development guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
+[Development guide](docs/DEVELOPMENT.md) · [Security reports](SECURITY.md)
+
+The main repository is maintained by polkovniksyaz. Publishing the source does not grant write access to this repository.
 
 ## The website
 

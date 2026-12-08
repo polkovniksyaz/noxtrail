@@ -66,7 +66,9 @@ npm --prefix desktop run build
 npm --prefix desktop run dev
 ```
 
-[Руководство разработчика](docs/DEVELOPMENT.md) · [Участие в проекте](CONTRIBUTING.md) · [Сообщения об уязвимостях](SECURITY.md)
+[Руководство разработчика](docs/DEVELOPMENT.md) · [Сообщения об уязвимостях](SECURITY.md)
+
+Основной репозиторий ведёт polkovniksyaz. Публикация исходников не предоставляет другим пользователям права записи в этот репозиторий.
 
 ## Что за локальный сайт?
 
