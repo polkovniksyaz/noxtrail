@@ -795,8 +795,15 @@ button.profileRun:not(:disabled) svg[data-icon="play"], button.profileRun svg[da
 @media (max-width: 1050px) { .extensionCatalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); } .extensionInstalledRow { grid-template-columns: minmax(180px, 1fr) auto; } .extensionCarriers { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 740px) { .extensionScopeChoices { grid-template-columns: 1fr; } .extensionScopeChoices label { padding: 10px; gap: 4px; } .extensionScopeChoices input { margin: 0; } .extensionSectionTitle > span { display: none; } .extensionCatalogue { grid-template-columns: 1fr; } .extensionInstalledRow { grid-template-columns: 1fr; } .extensionRowActions { justify-content: start; } .extensionAddCard { padding: 16px; } }
 /* Download and update status uses the active palette and remains readable without motion. */
-.updateCenterBody { flex: 1; min-width: 0; }
-.updateCenter h3 { margin: 0 0 8px; }
+.updateCenterBody { display: grid; gap: 14px; flex: 1; min-width: 0; }
+.updateCenterIntro { display: grid; gap: 6px; }
+.updateCenterIntro h3 { margin: 0; line-height: 1.4; }
+.updateCenterIntro .hint { margin: 0; line-height: 1.5; }
+.updateCenterPreference { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 2px 0; line-height: 1.5; cursor: pointer; }
+.updateCenterPreference input { flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
+.updateCenterPreference span { min-width: 0; }
+.updateCenterActions { flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.updateCenterBody > :is(.error, .downloadProgress) { margin: 0; }
 .downloadProgress { margin: 12px 0 4px; min-width: 230px; }
 .downloadProgressHeading, .downloadProgressStats { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .downloadProgressStats { flex-wrap: wrap; font-size: 12px; opacity: .8; }

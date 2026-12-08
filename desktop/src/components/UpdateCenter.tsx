@@ -61,15 +61,17 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
     : check.status === "unpublished" ? (ru ? "Релизы ещё не опубликованы или репозиторий приватный" : "Releases are not published or the repository is private")
     : (ru ? "Не удалось проверить обновления. Проверьте подключение." : "Could not check for updates. Check your connection.");
   return <div className={settings ? "settingsGroup updateCenter" : "notice updateCenter"} role="status">
-    <div className="updateCenterBody"><h3>{status}</h3>
-      {settings && <><p className="hint">{ru ? "Только подписанные сборки Noxtrail из нашего GitHub. Установка ждёт закрытия профилей." : "Only signed Noxtrail builds from our GitHub. Close profiles before installation."}</p>
-        <label className="check"><input type="checkbox" checked={auto} onChange={event => {
+    <div className="updateCenterBody">
+      <div className="updateCenterIntro"><h3>{status}</h3>
+        {settings && <p className="hint">{ru ? "Только подписанные сборки Noxtrail из нашего GitHub. Установка ждёт закрытия профилей." : "Only signed Noxtrail builds from our GitHub. Close profiles before installation."}</p>}
+      </div>
+      {settings && <label className="updateCenterPreference"><input type="checkbox" checked={auto} onChange={event => {
           localStorage.setItem(preferenceKey, event.target.checked ? "on" : "off");
           setAuto(event.target.checked); window.dispatchEvent(new Event(preferenceEvent));
-        }} /><span>{ru ? "Автоматически проверять и устанавливать обновления" : "Automatically check and install updates"}</span></label></>}
+        }} /><span>{ru ? "Автоматически проверять и устанавливать обновления" : "Automatically check and install updates"}</span></label>}
       {inFlight && <DownloadProgress received={progress.received} total={progress.total} mbps={progress.mbps} eta={progress.eta_seconds} stage={progress.stage} />}
       {error && <p className="error">{error}</p>}
-      {!inFlight && <div className="row"><button disabled={busy || !shell.native} onClick={() => void refresh()}>{busy ? (ru ? "Проверка…" : "Checking…") : (ru ? "Проверить обновления" : "Check for updates")}</button>
+      {!inFlight && <div className="row updateCenterActions"><button disabled={busy || !shell.native} onClick={() => void refresh()}>{busy ? (ru ? "Проверка…" : "Checking…") : (ru ? "Проверить обновления" : "Check for updates")}</button>
         {check?.status === "available" && <button className="primary" disabled={busy} onClick={() => void install()}>{ru ? "Обновить и перезапустить" : "Update and restart"}</button>}</div>}
     </div>
   </div>;
