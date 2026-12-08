@@ -564,7 +564,6 @@ export const fr: Record<Key, string> = {
   "about.openRelease": "Ouvrir la page de la version",
   "about.noReleases": "Rien n'a encore été publié : vous utilisez une build compilée depuis les sources.",
   "about.unreachable": "Impossible de joindre le flux des versions.",
-  "about.localBuild": "Les mises à jour de l’application sont désactivées dans cette version.",
   "about.licence": "Licence",
   "about.licenceBody": "Gratuit et open source, sous GNU AGPL v3 ou ultérieure. Utilisez-le, lisez-le, modifiez-le, exécutez-le pour votre propre travail ou celui de votre équipe, sans frais et sans compte.",
   "about.licenceWhy": "AGPL précisément : quiconque propose à d'autres une version modifiée de Noxtrail en tant que service doit publier ses modifications. Cela garde le logiciel libre pour ceux qui s'en servent, et pas seulement pour le premier qui en fait un fork.",

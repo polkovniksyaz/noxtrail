@@ -564,7 +564,6 @@ export const id: Record<Key, string> = {
   "about.openRelease": "Buka halaman rilis",
   "about.noReleases": "Belum ada yang dipublikasikan — Anda menjalankan build dari source.",
   "about.unreachable": "Tidak dapat menjangkau feed rilis.",
-  "about.localBuild": "Pembaruan aplikasi dinonaktifkan di versi ini.",
   "about.licence": "Lisensi",
   "about.licenceBody": "Gratis dan open source, di bawah GNU AGPL v3 atau lebih baru. Gunakan, baca, ubah, jalankan untuk pekerjaan Anda sendiri atau tim Anda, tanpa biaya dan tanpa akun.",
   "about.licenceWhy": "Sengaja AGPL: siapa pun yang menawarkan Noxtrail yang dimodifikasi kepada orang lain sebagai layanan harus menerbitkan perubahannya. Ini menjaga agar Noxtrail tetap gratis bagi orang yang bergantung padanya, bukan hanya bagi siapa yang pertama kali mem-fork.",

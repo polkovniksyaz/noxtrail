@@ -564,7 +564,6 @@ export const vi: Record<Key, string> = {
   "about.openRelease": "Mở trang phát hành",
   "about.noReleases": "Chưa có bản nào được phát hành — bạn đang chạy một bản dựng từ mã nguồn.",
   "about.unreachable": "Không kết nối được tới nguồn phát hành.",
-  "about.localBuild": "Các bản cập nhật ứng dụng đã bị tắt trong bản dựng này.",
   "about.licence": "Giấy phép",
   "about.licenceBody": "Miễn phí và mã nguồn mở, theo GNU AGPL v3 trở lên. Bạn có thể dùng, đọc, sửa, chạy cho công việc của mình hoặc của nhóm, không mất phí và không cần tài khoản.",
   "about.licenceWhy": "Chọn AGPL vì một lý do: ai cung cấp bản Noxtrail đã sửa đổi cho người khác dưới dạng dịch vụ thì phải công khai các thay đổi của mình. Nhờ vậy nó vẫn miễn phí cho những người đang dựa vào nó, chứ không chỉ cho ai fork trước.",

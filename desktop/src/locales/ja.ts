@@ -564,7 +564,6 @@ export const ja: Record<Key, string> = {
   "about.openRelease": "リリースページを開く",
   "about.noReleases": "まだ何も公開されていません。ソースからビルドしたものを実行しています。",
   "about.unreachable": "リリースフィードに接続できませんでした。",
-  "about.localBuild": "このビルドではアプリの更新が無効です。",
   "about.licence": "ライセンス",
   "about.licenceBody": "GNU AGPL v3 以降に基づく、無料のオープンソースです。ご自身の作業やチームの作業のために、使う、読む、変更する、実行することが、無料で、アカウントなしでできます。",
   "about.licenceWhy": "AGPL を選んだ理由は、変更を加えた Noxtrail をサービスとして他者に提供する人は、その変更を公開しなければならないからです。最初にフォークした人だけでなく、Noxtrail を頼りにする人たちにとって、自由なままであり続けます。",

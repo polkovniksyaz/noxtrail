@@ -630,7 +630,6 @@ function About({ shell }: { shell: Shell }) {
         </dl>
         {shell.log_file && <p className="hint">{t("about.logWhy")}</p>}
 
-        <p className="hint">{t("about.localBuild")}</p>
       </div>
 
       <div className="settingsGroup">

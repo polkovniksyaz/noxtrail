@@ -564,7 +564,6 @@ export const es: Record<Key, string> = {
   "about.openRelease": "Abrir la página de la versión",
   "about.noReleases": "Aún no se ha publicado nada: estás ejecutando una compilación desde el código fuente.",
   "about.unreachable": "No se pudo acceder al canal de versiones.",
-  "about.localBuild": "Las actualizaciones de la aplicación están desactivadas en esta compilación.",
   "about.licence": "Licencia",
   "about.licenceBody": "Gratuito y de código abierto, bajo la GNU AGPL v3 o posterior. Úsalo, léelo, modifícalo y ejecútalo para tu trabajo o el de tu equipo, sin coste y sin cuenta.",
   "about.licenceWhy": "AGPL en concreto: quien ofrezca a otros un Noxtrail modificado como servicio tiene que publicar sus cambios. Así sigue siendo libre para quienes dependen de él y no solo para quien lo bifurque primero.",

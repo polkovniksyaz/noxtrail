@@ -564,7 +564,6 @@ export const de: Record<Key, string> = {
   "about.openRelease": "Release-Seite öffnen",
   "about.noReleases": "Es wurde noch nichts veröffentlicht. Sie verwenden einen aus dem Quellcode erstellten Build.",
   "about.unreachable": "Der Release-Feed war nicht erreichbar.",
-  "about.localBuild": "In diesem Build sind Programmaktualisierungen deaktiviert.",
   "about.licence": "Lizenz",
   "about.licenceBody": "Kostenlos und quelloffen, unter der GNU AGPL v3 oder höher. Verwenden Sie es, lesen Sie es, ändern Sie es und betreiben Sie es für Ihre eigene Arbeit oder die Ihres Teams, kostenlos und ohne Konto.",
   "about.licenceWhy": "Gerade die AGPL: Wer ein geändertes Noxtrail als Dienst für andere anbietet, muss seine Änderungen veröffentlichen. So bleibt es für die kostenlos, die sich darauf verlassen, und nicht nur für den, der es als Erster forkt.",

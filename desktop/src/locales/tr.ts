@@ -564,7 +564,6 @@ export const tr: Record<Key, string> = {
   "about.openRelease": "Sürüm sayfasını aç",
   "about.noReleases": "Henüz hiçbir şey yayınlanmadı; kaynak koddan derlenmiş bir yapı çalıştırıyorsunuz.",
   "about.unreachable": "Sürüm akışına ulaşılamadı.",
-  "about.localBuild": "Bu derlemede uygulama güncellemeleri devre dışıdır.",
   "about.licence": "Lisans",
   "about.licenceBody": "Ücretsiz ve açık kaynak, GNU AGPL v3 veya üzeri kapsamında. Kullanın, okuyun, değiştirin, kendi işiniz veya ekibiniz için çalıştırın; ücretsiz ve hesap gerektirmeden.",
   "about.licenceWhy": "Özellikle AGPL: değiştirilmiş bir Noxtrail'yi başkalarına hizmet olarak sunan herkes değişikliklerini yayımlamak zorundadır. Bu, onu yalnızca ilk çatallayan için değil, ona güvenen herkes için ücretsiz tutar.",

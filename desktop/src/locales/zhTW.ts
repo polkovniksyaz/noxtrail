@@ -563,7 +563,6 @@ export const zhTW: Record<Key, string> = {
   "about.openRelease": "開啟發行頁面",
   "about.noReleases": "尚未發行任何版本——您執行的是從原始碼建置的版本。",
   "about.unreachable": "無法連線到發行資訊來源。",
-  "about.localBuild": "此版本已停用應用程式更新。",
   "about.licence": "授權條款",
   "about.licenceBody": "免費且開放原始碼，採用 GNU AGPL v3 或更新版本授權。您可以使用、閱讀、修改它，並將其用於個人或團隊的工作，無需付費，也無需帳號。",
   "about.licenceWhy": "之所以特別選擇 AGPL：任何將修改版 Noxtrail 作為服務提供給他人的人，都必須公開其修改。這樣它對依賴它的人始終保持自由，而不只是對最先分支它的人。",

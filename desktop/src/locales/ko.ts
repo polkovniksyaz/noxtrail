@@ -564,7 +564,6 @@ export const ko: Record<Key, string> = {
   "about.openRelease": "릴리스 페이지 열기",
   "about.noReleases": "아직 게시된 릴리스가 없습니다. 소스에서 빌드한 버전을 실행하고 있습니다.",
   "about.unreachable": "릴리스 피드에 연결할 수 없습니다.",
-  "about.localBuild": "이 빌드에서는 앱 업데이트가 비활성화되어 있습니다.",
   "about.licence": "라이선스",
   "about.licenceBody": "GNU AGPL v3 이상에 따른 무료 오픈 소스입니다. 자신의 작업이나 팀의 작업에 비용 없이, 계정 없이 사용하고 읽고 수정하고 실행할 수 있습니다.",
   "about.licenceWhy": "굳이 AGPL인 이유는, 수정한 Noxtrail를 서비스로 다른 사람에게 제공하는 사람은 변경 사항을 공개해야 하기 때문입니다. 그래야 가장 먼저 포크한 사람만이 아니라 Noxtrail에 의존하는 사람들에게 계속 무료로 남습니다.",
