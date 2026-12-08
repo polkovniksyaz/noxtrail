@@ -57,7 +57,7 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
   if (!visible) return null;
   const status = !check ? (ru ? "Обновления Noxtrail" : "Noxtrail updates")
     : check.status === "available" ? `${ru ? "Доступна версия" : "Version available"} ${check.latest}`
-    : check.status === "current" ? (ru ? "Установлена актуальная версия" : "You are up to date")
+    : check.status === "current" ? (ru ? "Установлена последняя версия. Вы шикарны!" : "The latest version is installed. You're fabulous!")
     : check.status === "unpublished" ? (ru ? "Релизы ещё не опубликованы или репозиторий приватный" : "Releases are not published or the repository is private")
     : (ru ? "Не удалось проверить обновления. Проверьте подключение." : "Could not check for updates. Check your connection.");
   return <div className={settings ? "settingsGroup updateCenter" : "notice updateCenter"} role="status">
