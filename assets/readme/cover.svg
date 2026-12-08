@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-label="Noxtrail: separate sessions, one workspace">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#171a22"/><stop offset=".58" stop-color="#0c0e13"/><stop offset="1" stop-color="#161b25"/></linearGradient><linearGradient id="edge" x2="1" y2="1"><stop stop-color="#8994a8"/><stop offset=".4" stop-color="#313948"/><stop offset="1" stop-color="#191e29"/></linearGradient><linearGradient id="silver" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c7cdd6"/></linearGradient><radialGradient id="glow"><stop stop-color="#8bb8e6" stop-opacity=".13"/><stop offset="1" stop-color="#8bb8e6" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="1278" height="558" rx="26" fill="url(#bg)" stroke="#303743"/>
+<ellipse cx="1070" cy="50" rx="490" ry="380" fill="url(#glow)"/>
+<path d="M825 1h454v302L1008 33z" fill="#bac9e2" opacity=".025"/><path d="M825 1l183 32 271 270" fill="none" stroke="#74849e" stroke-opacity=".15"/>
+<g transform="translate(82 75)"><rect width="84" height="84" rx="23" fill="#101319" stroke="url(#edge)" stroke-width="2"/><path d="M20 61V23h10l25 26V23h10v38H55L30 35v26z" fill="url(#silver)"/><path d="M36 48l12 13H36z" fill="#838b9a"/></g>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="188" y="111" fill="#f5f6fa" font-size="31" font-weight="650" letter-spacing="5">NOXTRAIL</text><text x="189" y="140" fill="#929cab" font-size="13" letter-spacing="3">OPEN-SOURCE BROWSER WORKSPACE</text>
+<text x="80" y="259" fill="#f6f7fa" font-size="65" font-weight="700" letter-spacing="-2">Separate sessions.</text><text x="80" y="335" fill="#b9c8dc" font-size="65" font-weight="700" letter-spacing="-2">One workspace.</text>
+<text x="83" y="390" fill="#a5aebd" font-size="21">Profiles, proxies, extensions. On your machine.</text>
+<path d="M83 435h1114" stroke="#2b323e"/>
+<text x="83" y="486" fill="#d7dde7" font-size="15" font-weight="600">WINDOWS x64</text><circle cx="233" cy="481" r="2" fill="#63738b"/><text x="258" y="486" fill="#a5aebd" font-size="15">v0.1.0</text><circle cx="336" cy="481" r="2" fill="#63738b"/><text x="361" y="486" fill="#a5aebd" font-size="15">AGPL-3.0</text><text x="1197" y="486" fill="#7e8b9e" font-size="14" text-anchor="end">by polkovniksyaz</text></g></svg>

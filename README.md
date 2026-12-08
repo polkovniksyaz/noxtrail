@@ -1,92 +1,150 @@
 <p align="center">
-  <img src="assets/social-preview.png" alt="Noxtrail — your browser workspace" width="880">
+  <img src="assets/readme/cover.svg" alt="Noxtrail — separate sessions, one workspace" width="1120">
 </p>
 
-<p align="center"><strong>Separate sessions. One workspace. Your rules.</strong></p>
 <p align="center">
+  <strong>A free, open-source antidetect browser for Windows.</strong><br>
+  Separate Chromium profiles. A workspace you control.
+</p>
+
+<p align="center">
+  <a href="https://github.com/polkovniksyaz/noxtrail/releases/latest"><strong>Download for Windows</strong></a> ·
   <a href="README.ru.md">Русский</a> ·
-  <a href="#what-is-noxtrail">About</a> ·
-  <a href="#build-from-source">Build</a> ·
-  <a href="https://github.com/polkovniksyaz/noxtrail/issues">Issues</a> ·
-  <a href="#credits-and-licensing">Credits &amp; licensing</a>
+  <a href="#inside-the-workspace">Screenshots</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="#credits-and-licensing">Credits</a>
 </p>
 
-## What is Noxtrail?
+---
 
-Noxtrail is a free, open-source desktop workspace for separate Chromium browser profiles. Keep cookies, sessions, proxy settings and extensions with each profile, organize profiles in folders, and open the session you need from one place.
+## Your sessions, in one place
 
-This is an independent fork of [Fury Browser](https://github.com/furyteamtop/fury-antidetect-browser), maintained by [polkovniksyaz](https://github.com/polkovniksyaz). Noxtrail adds its own interface, branding and Windows workflows on top of Fury's browser and agent architecture.
+Noxtrail keeps browser profiles together without mixing their cookies, sessions or settings. Give each profile its own proxy, device configuration and extensions. Organize sessions in folders, then launch the one you need.
+
+Use it locally without a team account, or connect a server you host yourself when you need to share projects. Noxtrail is an independent fork of [Fury Browser](https://github.com/furyteamtop/fury-antidetect-browser), maintained by [polkovniksyaz](https://github.com/polkovniksyaz).
 
 <p align="center">
-  <img src="assets/screenshots/workspace.png" alt="Noxtrail workspace with profile folders, session controls and proxy columns" width="1120">
-  <br><sub>Dark theme · demonstration profiles, not personal account data</sub>
+  <img src="assets/screenshots/workspace.png" alt="Empty Noxtrail workspace in the dark theme; zero saved profiles" width="1120">
+  <br><sub>A fresh workspace. Every screenshot below uses empty, isolated storage.</sub>
 </p>
 
-## A workspace built around profiles
+| Keep sessions separate | Set up a profile | Make it yours |
+| --- | --- | --- |
+| Separate browser data, per-profile proxies, folders and session controls. | Search local CPU/GPU catalogs, device presets and 75 language presets. | Light, dark and custom palettes, editable colors, saved local themes and animation controls. |
 
-| Feature | What you can do |
+## Inside the workspace
+
+### A profile, configured in one place
+
+The profile editor is one continuous page. Section buttons jump to the right settings; sections can collapse when you do not need them. Preview the resulting configuration alongside the form.
+
+<p align="center"><img src="assets/screenshots/profile-editor.png" alt="Unsaved profile editor showing the built-in device catalog and configuration preview" width="1120"></p>
+
+| Find a language | Manage extensions |
 | --- | --- |
-| **Profile folders** | Group sessions by project, collapse or hide folders, reorder them by dragging, and use context menus. |
-| **Separate sessions** | Keep profile data separate and assign a proxy, device preset, language and time zone. |
-| **Extension management** | Add a Web Store link, CRX/ZIP or folder. Apply it to selected profiles, all current local profiles, or current and future local profiles. |
-| **Links from other apps** | Set Noxtrail as the Windows default browser and choose the profile for an incoming link. Closed profiles start with that link. |
-| **Your appearance** | Use light, dark or custom palettes; edit colors, save local themes, adjust scale and disable animations. |
-| **Local catalogs** | Search built-in CPU/GPU lists and choose Linux distribution presets. Available settings depend on the browser core. |
-| **Language search** | Choose from 75 language presets, search by language name or code, and search the browser UI languages. |
-| **Startup settings** | Start Noxtrail when signing in to Windows and optionally start minimized. Incoming links still show the profile chooser. |
-| **Codex MCP** | Import the Noxtrail MCP server into Codex while preserving other configuration entries and keeping a backup. |
-| **Optional entry password** | Lock entry to the desktop workspace. This does not encrypt browser profile files. |
+| Search by language name or code. Choose a preset or follow the proxy exit. | Add a Web Store link, CRX/ZIP or folder. Choose selected profiles, all current profiles, or current and future profiles. |
+| <img src="assets/screenshots/languages.png" alt="Searching built-in French language presets in an unsaved profile" width="550"> | <img src="assets/screenshots/extensions.png" alt="Empty extension library with link and file installation controls" width="550"> |
 
-The project also includes a local API, automation tools and a self-hosted team server. Export a standalone server kit from the Account screen, or follow [the self-hosting guide](docs/13-self-hosting.md). The server uses PostgreSQL and stores encrypted profile bundles; Chromium runs on each participant's computer.
+### A workspace that fits your setup
 
-## Project status
+Pick a palette, adjust the interface scale, edit theme colors or save your own local theme. Settings stay on one scrolling page, with navigation that follows the section you are reading.
 
-Noxtrail **0.1.0 is for Windows x64**. The Windows application and installer have been built locally. The current release channel provides Windows installers.
+<p align="center"><img src="assets/screenshots/appearance.png" alt="Noxtrail appearance settings and built-in theme gallery" width="1120"></p>
 
-Noxtrail starts its own version series at **0.1.0**, independently of the original Fury version.
+| Light | Nord Frost |
+| --- | --- |
+| <img src="assets/screenshots/workspace-light.png" alt="Empty workspace with the light theme" width="550"> | <img src="assets/screenshots/workspace-nord.png" alt="Empty workspace with the Nord Frost palette" width="550"> |
 
-The Chromium core is a separate component: this repository contains patches and build tools, not a full Chromium checkout. On first use, the app downloads our [unchanged mirror of the compatible Fury core](docs/CORE.md) from Noxtrail Releases, verifies its pinned SHA-256, and shows the percentage, speed in Mbit/s, transferred bytes and estimated time remaining. Local archive/folder import is also available. Do not substitute an arbitrary Chrome build and expect Noxtrail-specific settings to work.
+<details>
+<summary><strong>Startup preferences and application lock</strong></summary>
 
-The application includes signed Noxtrail updates, with an automatic-update switch in Settings → About. Installation waits for profiles and pending launches to close. Update availability requires a published release in this fork; it does not use Fury application updates. See [release preparation](docs/RELEASING.md).
+Start with Windows, optionally minimized. Add an entry password when you want to lock access to the workspace.
 
-Profile settings are not a promise of anonymity or undetectability. Historical measurements in the inherited Fury documents describe the original project's experiments, not new measurements of this fork.
+| Startup | Entry password |
+| --- | --- |
+| <img src="assets/screenshots/startup.png" alt="Startup settings on a clean configuration" width="550"> | <img src="assets/screenshots/app-lock.png" alt="Isolated application lock-screen preview with an empty password field" width="550"> |
+
+The entry password locks access to the application; it does not encrypt browser profile files. The lock-screen screenshot is a test preview, with no real password or user configuration.
+
+</details>
+
+## Built for everyday use
+
+| Feature | How it works |
+| --- | --- |
+| **Folders and context menus** | Group profiles by project, collapse or hide folders, reorder them by dragging, and manage profiles from their context menus. |
+| **Links from other apps** | Set Noxtrail as the Windows default browser. Incoming links offer a profile chooser: running profiles receive a new tab; closed profiles start with the link. |
+| **Chromium core download** | Download the compatible core with percentage, Mbit/s, transferred size and estimated time remaining. Its pinned SHA-256 is verified before installation. Local import is available too. |
+| **Signed application updates** | Enable automatic updates in Settings → About. Installer signatures are checked; installation waits until profiles and pending launches are closed. |
+| **Local API and Codex MCP** | Automate sessions through the local API and connect the Noxtrail MCP server to Codex. Import preserves existing configuration and creates a backup. |
+| **Self-hosted teams** | Export a server kit from the Account screen and run your own server. Profile browsers continue running on participants’ computers. |
+
+## How it fits together
+
+<p align="center"><img src="assets/readme/architecture.svg" alt="Desktop workspace, local agent and separate Chromium profiles, with an optional self-hosted team server" width="1120"></p>
+
+The desktop interface is built with **React, TypeScript and Tauri**. The local agent, server and shared components are written in **Rust**. Device catalogs ship with the source in [`shared/hardware/catalogue.json`](shared/hardware/catalogue.json).
+
+The optional team server uses PostgreSQL and stores encrypted profile bundles. See the [self-hosting guide](docs/13-self-hosting.md).
+
+## Get started
+
+1. Download the **Windows x64** installer from [Noxtrail Releases](https://github.com/polkovniksyaz/noxtrail/releases/latest).
+2. Install the compatible Chromium core from the app, or import a local core archive.
+3. Create a profile, review its settings, assign a proxy if needed, and launch it.
+
+**Current application version: 0.1.0.** Noxtrail has its own version series, independent of Fury. The current desktop release targets Windows x64.
+
+<details>
+<summary><strong>Core downloads, updates and release availability</strong></summary>
+
+The compatible core is an [unchanged mirror of Fury’s Windows core](docs/CORE.md), distributed through Noxtrail Releases with its source and notices. This source repository contains Chromium patches and build tools, not a full Chromium checkout. Available profile settings depend on support in the compatible core.
+
+The application uses Noxtrail’s signed update channel. While the repository is private, anonymous core and update URLs are unavailable; local core import remains available for private testing. Public availability requires opening the repository. See [release preparation](docs/RELEASING.md).
+
+Profile settings do not guarantee anonymity or undetectability. Measurements in inherited Fury documentation describe the original project, not new results for this fork.
+
+</details>
 
 ## Build from source
 
-For a Windows desktop build, install **Node.js 22 LTS**, **Rust stable with the MSVC toolchain**, **Visual Studio Build Tools with C++ and Windows SDK**, and **WebView2 Runtime**. Run from the repository root:
+Install **Node.js 22 LTS**, **Rust stable with the MSVC toolchain**, **Visual Studio Build Tools with C++ and Windows SDK**, and **WebView2 Runtime**. Run from the repository root:
 
 ```powershell
 npm --prefix desktop ci
 npm --prefix desktop run app:build -- --bundles nsis
 ```
 
-The Tauri build hook builds the local Rust agent, places the sidecar where the bundler expects it, and builds the interface. The installer is written under `target/release/bundle/nsis/`. The Chromium core is installed separately.
+The Tauri build hook builds the Rust agent, prepares its sidecar and builds the interface. The Windows installer is written to `target/release/bundle/nsis/`. Install the Chromium core separately.
 
-To check or develop the interface:
+<details>
+<summary><strong>Interface development and publication checks</strong></summary>
 
 ```powershell
 npm --prefix desktop run build
 npm --prefix desktop run dev
+python tools/ci/check-publication.py
 ```
 
-[Development guide](docs/DEVELOPMENT.md) · [Security reports](SECURITY.md)
+[Development guide](docs/DEVELOPMENT.md) · [Release guide](docs/RELEASING.md) · [Security reports](SECURITY.md)
 
-The main repository is maintained by polkovniksyaz. Publishing the source does not grant write access to this repository.
+Screenshots are documented in [the asset guide](assets/README.md). Their hashes and empty-state provenance are recorded in [the screenshot manifest](assets/screenshots/manifest.json).
 
+</details>
 
 ## Credits and licensing
 
 **Fork by / Форк сделан: [polkovniksyaz](https://github.com/polkovniksyaz).**
 
-**Original project: [Fury Browser](https://github.com/furyteamtop/fury-antidetect-browser). Original author: [Bogdan Shapovalov / Богдан Шаповалов](https://github.com/furyteamtop) and the Fury authors.** Thank you for making the source available.
-
-Noxtrail preserves the original copyright notices and licenses:
+**Original project: [Fury Browser](https://github.com/furyteamtop/fury-antidetect-browser). Original author: [Bogdan Shapovalov / Богдан Шаповалов](https://github.com/furyteamtop) and the Fury authors.** Original copyright notices and licenses are preserved.
 
 | Component | License |
 | --- | --- |
 | Application, agent, server and most project code | [AGPL-3.0-or-later](LICENSE) |
 | Chromium patch series | [BSD-3-Clause](core/patches/LICENSE) |
-| Shared schemas | Apache-2.0, as marked in their source files |
-| Third-party dependencies and assets | Their respective licenses; see [NOTICE](NOTICE) |
+| Shared schemas | Apache-2.0, as marked in source |
+| Third-party dependencies and assets | Their respective licenses — [NOTICE](NOTICE) |
 
-See [NOTICE](NOTICE) and [upstream provenance](docs/UPSTREAM.md) for details. Chromium and proprietary Widevine binaries are not included in this source repository.
+See [NOTICE](NOTICE) and [upstream provenance](docs/UPSTREAM.md). Chromium and proprietary Widevine binaries are not included in this source repository.
+
+<p align="center"><sub>Maintained by <a href="https://github.com/polkovniksyaz">polkovniksyaz</a> · <a href="https://github.com/polkovniksyaz/noxtrail/issues">Report an issue</a></sub></p>

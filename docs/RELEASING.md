@@ -36,8 +36,8 @@ the idle agent is stopped. Unsigned or modified installers cannot be installed b
 
 ## Browser core
 
-The current compatible core is Fury **0.8.4**, Chromium **158**, downloaded directly from
-the original project's GitHub release. The archive URL, exact length and SHA-256 are pinned
+The current compatible core is Fury **0.8.4**, Chromium **158**, distributed as an unchanged mirror through
+Noxtrail's own GitHub release. See [core distribution](CORE.md) for provenance. The archive URL, exact length and SHA-256 are pinned
 in `agent/src/core_download.rs`. Downloading an arbitrary latest upstream release could
 silently break compatibility, so a new pin needs its own checks and source change.
 

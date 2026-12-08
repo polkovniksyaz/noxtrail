@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "description": "Captured from the built Noxtrail UI with empty isolated storage. Native shell status is mocked. Device catalogue and previews come from an isolated agent. No saved profiles, proxies, credentials or connected accounts.",
+  "screenshots": [
+    {
+      "file": "assets/screenshots/workspace.png",
+      "sha256": "847ae5fab90fde05b1e56d0ccaf96c3381c4bf32021513e48249740656c4615e",
+      "description": "Empty dark workspace",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/profile-editor.png",
+      "sha256": "36a10b5c37c0b8d83d1ee4e845a28076ece136f2ce0d3b8fbc79cf6206dd1d7f",
+      "description": "Unsaved new profile with built-in device catalogue",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/languages.png",
+      "sha256": "019a20afe555fbbcacae004249adb29aad119f7b2ee2aaa257d7523713991ec7",
+      "description": "Search for a built-in language; no saved profile",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/extensions.png",
+      "sha256": "8a1325ec24f1901c6e1616ef12a200a388476759e0e2c8e8db1438a6c2a7a68b",
+      "description": "Empty extension library with installation controls",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/appearance.png",
+      "sha256": "e97d39403bb9ba53a076e34a55625adc91af0378403c46bb0819a0d8a58db559",
+      "description": "Built-in theme gallery on clean local preferences",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/startup.png",
+      "sha256": "6bfcbf4196dffe97ed6ea3fd76e02936a822c673514993d11f439a8207355237",
+      "description": "Startup settings; both switches disabled by default",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/workspace-light.png",
+      "sha256": "9998ef03ca953e1a648ca041f503fca1012f975acab1a95ec0a93edbd277c537",
+      "description": "Empty light workspace",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/workspace-nord.png",
+      "sha256": "059287d049aea763bceb97e5355f2386bb758545a76f3113457e9636f29b3916",
+      "description": "Empty workspace using the built-in Nord Frost palette",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    },
+    {
+      "file": "assets/screenshots/app-lock.png",
+      "sha256": "78b848b6d69d41a8023a3583bff2c281b3fe767512730b6cf6dad3d33f5cf91b",
+      "description": "Isolated lock-screen preview with no password or user configuration",
+      "saved_profiles": 0,
+      "saved_proxies": 0
+    }
+  ]
+}

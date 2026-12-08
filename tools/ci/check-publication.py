@@ -4,6 +4,8 @@
 """Check the source snapshot, required notices and local README assets."""
 from pathlib import Path
 import re
+import hashlib
+import json
 import subprocess
 import sys
 
@@ -48,7 +50,40 @@ for name in ['README.md', 'README.ru.md']:
         link = next(value for value in pair if value)
         if '://' not in link and not (ROOT/link).exists():
             errors.append(f'{name}: missing local link {link}')
+# A manifest makes accidental capture replacement visible during publication.
+# Hashes verify reviewed assets; they cannot replace a visual privacy review.
+try:
+    manifest = json.loads((ROOT/'assets/screenshots/manifest.json').read_text(encoding='utf-8'))
+    if manifest.get('version') != 1:
+        errors.append('Unsupported screenshot manifest version')
+    registered = set()
+    for shot in manifest['screenshots']:
+        name = shot['file']
+        if name in registered or not name.startswith('assets/screenshots/') or '..' in Path(name).parts:
+            errors.append(f'Invalid or duplicate screenshot path: {name}')
+            continue
+        registered.add(name)
+        path = ROOT/name
+        if shot.get('saved_profiles') != 0 or shot.get('saved_proxies') != 0:
+            errors.append(f'Screenshot must come from empty storage: {name}')
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != shot['sha256']:
+            errors.append(f'Screenshot missing or changed since review: {name}')
+    actual = {p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/screenshots').rglob('*')
+              if p.is_file() and p.name != 'manifest.json'}
+    if actual != registered:
+        errors.append('Unregistered/missing screenshot files: ' + ', '.join(sorted(actual ^ registered)))
+except (OSError, ValueError, KeyError, TypeError) as error:
+    errors.append(f'Invalid screenshot manifest: {error}')
+
+# A withdrawn capture must never be reintroduced, even under another filename.
+withdrawn_capture_hashes = {'1e6cbdd1b6e72b1bf0bd6968ad64324be5adb2b4b62b39134ed77fb70d939048'}
+for name in paths:
+    path = ROOT/name
+    if path.is_file() and path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'}:
+        if hashlib.sha256(path.read_bytes()).hexdigest() in withdrawn_capture_hashes:
+            errors.append(f'Withdrawn screenshot included: {name}')
+
 if errors:
     print('\n'.join(errors))
     sys.exit(1)
-print('Publication checks passed: notices, README assets, SPDX and source-only paths.')
+print('Publication checks passed: notices, README links, reviewed empty-state screenshots, SPDX and source-only paths.')
