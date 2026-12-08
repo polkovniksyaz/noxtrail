@@ -17,18 +17,24 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
   const [check, setCheck] = useState<Awaited<ReturnType<typeof api.checkUpdate>> | null>(null);
   const [progress, setProgress] = useState<Awaited<ReturnType<typeof api.updateProgress>> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [waitingForProfiles, setWaitingForProfiles] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const checking = useRef(false);
-  const install = async () => {
+  const install = async (automatically = false) => {
     setBusy(true); setError(null);
-    try { await api.installUpdate(); } catch (e) { setError(say(e)); } finally { setBusy(false); }
+    try { await api.installUpdate(); setWaitingForProfiles(false); }
+    catch (e) {
+      if (automatically && typeof e === "object" && e !== null && "code" in e && e.code === "profiles_open") {
+        setWaitingForProfiles(true);
+      } else { setWaitingForProfiles(false); setError(say(e)); }
+    } finally { setBusy(false); }
   };
   const refresh = async (installAutomatically = false) => {
     if (checking.current) return;
     checking.current = true; setBusy(true); setError(null);
     try {
       const result = await api.checkUpdate(); setCheck(result);
-      if (installAutomatically && result.status === "available" && automatic()) await install();
+      if (installAutomatically && result.status === "available" && automatic()) await install(true);
     } catch (e) { setError(say(e)); } finally { checking.current = false; setBusy(false); }
   };
   useEffect(() => {
@@ -52,8 +58,19 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
     const interval = window.setInterval(() => void refresh(true), 6 * 60 * 60 * 1000);
     return () => { clearTimeout(timeout); clearInterval(interval); };
   }, [shell.native, settings, auto]);
+  useEffect(() => {
+    if (!auto) { setWaitingForProfiles(false); return; }
+    if (!waitingForProfiles || settings) return;
+    const timer = window.setInterval(() => {
+      if (!checking.current) {
+        checking.current = true;
+        void install(true).finally(() => { checking.current = false; });
+      }
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [auto, waitingForProfiles, settings]);
   const inFlight = progress && !["idle", "failed"].includes(progress.stage);
-  const visible = settings || inFlight || check?.status === "available" || error;
+  const visible = settings || inFlight || check?.status === "available" || waitingForProfiles || error;
   if (!visible) return null;
   const status = !check ? (ru ? "Обновления Noxtrail" : "Noxtrail updates")
     : check.status === "available" ? `${ru ? "Доступна версия" : "Version available"} ${check.latest}`
@@ -70,6 +87,7 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
           setAuto(event.target.checked); window.dispatchEvent(new Event(preferenceEvent));
         }} /><span>{ru ? "Автоматически проверять и устанавливать обновления" : "Automatically check and install updates"}</span></label>}
       {inFlight && <DownloadProgress received={progress.received} total={progress.total} mbps={progress.mbps} eta={progress.eta_seconds} stage={progress.stage} />}
+      {waitingForProfiles && <p className="hint">{ru ? "Обновление установится автоматически после закрытия профилей и завершения установки ядра. Проверяю каждые 30 секунд." : "The update will install automatically after profiles close and core installation finishes. Retrying every 30 seconds."}</p>}
       {error && <p className="error">{error}</p>}
       {!inFlight && <div className="row updateCenterActions"><button disabled={busy || !shell.native} onClick={() => void refresh()}>{busy ? (ru ? "Проверка…" : "Checking…") : (ru ? "Проверить обновления" : "Check for updates")}</button>
         {check?.status === "available" && <button className="primary" disabled={busy} onClick={() => void install()}>{ru ? "Обновить и перезапустить" : "Update and restart"}</button>}</div>}

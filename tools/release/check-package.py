@@ -3,6 +3,7 @@
 # Copyright 2026 polkovniksyaz
 """Verify the Windows release file set, checksums and NSIS payload (requires 7-Zip)."""
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -27,6 +28,9 @@ assert set(platforms) == {'windows-x86_64'}, 'Only the Windows build is released
 asset = platforms['windows-x86_64']
 assert asset['url'] == f'https://github.com/polkovniksyaz/noxtrail/releases/download/v{version}/{installer}'
 assert asset['signature'] == (args.directory/(installer+'.sig')).read_text(encoding='utf-8').strip()
+signature_text = base64.b64decode(asset['signature'], validate=True).decode('utf-8')
+trusted = next(line for line in signature_text.splitlines() if line.startswith('trusted comment:'))
+assert f'\tversion:{version}' in trusted, 'Signature is not bound to the announced version'
 digest = hashlib.sha256((args.directory/installer).read_bytes()).hexdigest()
 assert (args.directory/'SHA256SUMS').read_text(encoding='utf-8').strip() == f'{digest}  {installer}'
 for name in ['LICENSE', 'NOTICE']:

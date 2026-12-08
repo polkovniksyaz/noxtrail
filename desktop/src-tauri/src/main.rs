@@ -318,6 +318,10 @@ fn main() {
             commands::create_project,
           ];
           move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            if update::installing() && !update::allowed_while_installing(invoke.message.command()) {
+              invoke.resolver.reject("Noxtrail устанавливает обновление. Дождитесь перезапуска.");
+              return true;
+            }
             let locked = invoke.message.webview_ref().state::<app_lock::AppLock>().is_locked();
             if locked && !app_lock::allowed_while_locked(invoke.message.command()) {
               invoke.resolver.reject("Сначала разблокируйте Noxtrail.");

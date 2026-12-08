@@ -20,7 +20,7 @@ if (basename(installer) !== name) throw new Error(`Expected ${name}`);
 // Capture all signer output: it must never log key material into CI or a chat.
 try {
   execFileSync(process.execPath, [join(root, "desktop/node_modules/@tauri-apps/cli/tauri.js"),
-    "signer", "sign", "-f", key, "-p", process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "", installer], { stdio: "pipe" });
+    "signer", "sign", "-f", key, "-p", process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "", "--app-version", version, installer], { stdio: "pipe" });
 } catch { throw new Error("Installer signing failed; check the signing key and password"); }
 const signature = readFileSync(installer + ".sig", "utf8").trim();
 const release = `https://github.com/polkovniksyaz/noxtrail/releases/download/v${version}`;

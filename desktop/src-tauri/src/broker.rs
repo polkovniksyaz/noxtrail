@@ -124,6 +124,9 @@ fn allowed(assistants_team: bool, method: &str, run_holds: bool) -> bool {
 }
 
 async fn dispatch(app: &AppHandle, method: &str, params: Value) -> Result<Value, ApiErr> {
+    if crate::update::installing() {
+        return Err(ApiErr::local("Noxtrail is installing an update; wait for it to restart."));
+    }
     if app.state::<crate::app_lock::AppLock>().is_locked() {
         return Err(ApiErr::local("Сначала разблокируйте Noxtrail."));
     }

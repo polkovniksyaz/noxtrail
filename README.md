@@ -45,7 +45,7 @@ Noxtrail **0.1.0 is for Windows x64**. The Windows application and installer hav
 
 Noxtrail starts its own version series at **0.1.0**, independently of the original Fury version.
 
-The Chromium core is a separate component: this repository contains patches and build tools, not a full Chromium checkout. On first use, the app downloads the compatible Fury core with a pinned SHA-256 and shows the percentage, speed in Mbit/s, transferred bytes and estimated time remaining. Local archive/folder import is also available. Do not substitute an arbitrary Chrome build and expect Noxtrail-specific settings to work.
+The Chromium core is a separate component: this repository contains patches and build tools, not a full Chromium checkout. On first use, the app downloads our [unchanged mirror of the compatible Fury core](docs/CORE.md) from Noxtrail Releases, verifies its pinned SHA-256, and shows the percentage, speed in Mbit/s, transferred bytes and estimated time remaining. Local archive/folder import is also available. Do not substitute an arbitrary Chrome build and expect Noxtrail-specific settings to work.
 
 The application includes signed Noxtrail updates, with an automatic-update switch in Settings → About. Installation waits for profiles and pending launches to close. Update availability requires a published release in this fork; it does not use Fury application updates. See [release preparation](docs/RELEASING.md).
 

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright 2026 polkovniksyaz
-//! Download the compatible upstream core, pinned by SHA-256 rather than `latest`.
+//! Download the compatible core from Noxtrail Releases, pinned by SHA-256.
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
 use std::{io::Write, path::{Path, PathBuf}, time::{Duration, Instant}};
 use crate::core_install::Shared;
 
 struct Asset { name: &'static str, hash: &'static str, size: u64 }
+const RELEASE_URL: &str = "https://github.com/polkovniksyaz/noxtrail/releases/download/core-v0.8.4";
 fn asset() -> Result<Asset> {
     if cfg!(all(windows, target_arch = "x86_64")) {
-        Ok(Asset { name: "fury-core-0.8.4-windows-x64.tar.xz", hash: "6eab662151715475508bf3f1f2287aa1d0d7cafaa6bee2cd2b6efde9beb95652", size: 154431580 })
-    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        Ok(Asset { name: "fury-core-0.8.4-macos-arm64.tar.xz", hash: "39cc432f9c98bc903b9634fcc169502155873f26d325e9d28265059dccfbbb28", size: 109463144 })
+        Ok(Asset { name: "noxtrail-core-0.8.4-windows-x64.tar.xz", hash: "6eab662151715475508bf3f1f2287aa1d0d7cafaa6bee2cd2b6efde9beb95652", size: 154431580 })
     } else { bail!("Automatic core downloads are not available for this platform; import a compatible local build.") }
 }
 
@@ -31,7 +30,11 @@ fn verify(actual: &[u8], expected: &str) -> Result<()> {
 }
 
 async fn download_to(client: &reqwest::Client, url: &str, file_path: &Path, a: &Asset, shared: &Shared) -> Result<()> {
-    let mut response = client.get(url).send().await.context("starting core download")?.error_for_status()?;
+    let response = client.get(url).send().await.context("starting core download")?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        bail!("The Noxtrail core release is unavailable. A private GitHub repository cannot serve anonymous downloads; use local import until the release is public.")
+    }
+    let mut response = response.error_for_status()?;
     if response.content_length().is_some_and(|n| n != a.size) { bail!("Unexpected core archive size") }
     let mut file = std::fs::File::create(file_path)?;
     let mut hash = Sha256::new();
@@ -78,7 +81,7 @@ pub async fn run(shared: &Shared) -> Result<PathBuf> {
     let dir = DownloadDir(crate::paths::data_dir().join("downloads").join(uuid::Uuid::now_v7().to_string()));
     std::fs::create_dir_all(&dir.0)?;
     let archive = dir.0.join(a.name);
-    let url = format!("https://github.com/furyteamtop/fury-antidetect-browser/releases/download/v0.8.4/{}", a.name);
+    let url = format!("{RELEASE_URL}/{}", a.name);
     for attempt in 0..3 {
         cancelled(shared).await?;
         { let mut p = shared.lock().await; p.downloaded = 0; p.mbps = 0.0; p.eta_seconds = None; }
@@ -103,6 +106,17 @@ pub async fn run(shared: &Shared) -> Result<PathBuf> {
 mod tests {
     use super::*;
     use std::{io::Read, net::TcpListener, sync::Arc};
+    #[test]
+    fn core_download_uses_only_our_versioned_windows_release() {
+        assert_eq!(RELEASE_URL, "https://github.com/polkovniksyaz/noxtrail/releases/download/core-v0.8.4");
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        {
+            let asset = asset().unwrap();
+            assert_eq!(asset.name, "noxtrail-core-0.8.4-windows-x64.tar.xz");
+            assert_eq!(asset.size, 154431580);
+            assert_eq!(asset.hash, "6eab662151715475508bf3f1f2287aa1d0d7cafaa6bee2cd2b6efde9beb95652");
+        }
+    }
     fn serve(body: Vec<u8>, advertised: usize, paced: bool) -> (String, std::thread::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
