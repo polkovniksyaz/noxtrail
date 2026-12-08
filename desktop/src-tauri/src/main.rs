@@ -26,6 +26,8 @@ mod session;
 mod settings;
 mod links;
 mod update;
+#[cfg(windows)]
+mod window_corners;
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -76,6 +78,10 @@ fn main() {
                 .build(),
         )
         .setup(move |app| {
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                window_corners::install(&window);
+            }
             let config_dir = if std::env::var_os("NOXTRAIL_HOME").is_some_and(|home| !home.is_empty()) {
                 noxtrail_platform::dirs::data_dir().join("desktop-config")
             } else {
