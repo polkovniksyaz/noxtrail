@@ -113,6 +113,11 @@ export function Select({
   const selected = options.findIndex((o) => o.value === current);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [revealRequest, setRevealRequest] = useState(0);
+  const highlight = (index: number) => {
+    setActive(index);
+    setRevealRequest(request => request + 1);
+  };
   const [search, setSearch] = useState("");
   const [place, setPlace] = useState<{ left: number; top: number; width: number; maxHeight: number; up: boolean } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -159,7 +164,7 @@ export function Select({
   const show = () => {
     if (disabled || options.length === 0) return;
     setSearch("");
-    setActive(selected >= 0 ? selected : step(-1, 1));
+    highlight(selected >= 0 ? selected : step(-1, 1));
     setOpen(true);
   };
 
@@ -168,7 +173,7 @@ export function Select({
   useEffect(() => {
     if (!open) return;
     const matching = shown.findIndex((o) => o.value === current);
-    setActive(matching >= 0 ? matching : step(-1, 1));
+    highlight(matching >= 0 ? matching : step(-1, 1));
   // `shown` is rebuilt from the option children and search text.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, search, current, options.length]);
@@ -226,11 +231,21 @@ export function Select({
     };
   }, [open]);
 
-  // The active row stays in view as the arrows move it.
+  // Reveal a row only on opening, searching or keyboard navigation.
+  // Hovering a partially clipped row must never scroll the list under the pointer.
   useEffect(() => {
     if (!open || active < 0) return;
-    list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [open, active, place]);
+    const container = list.current;
+    const row = container?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (!container || !row) return;
+    const bounds = container.getBoundingClientRect();
+    const item = row.getBoundingClientRect();
+    const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+    if (item.top < bounds.top) container.scrollTop += (item.top - bounds.top) / scale;
+    else if (item.bottom > bounds.bottom) container.scrollTop += (item.bottom - bounds.bottom) / scale;
+    // `active` also changes on hover, which deliberately does not reveal a row.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, revealRequest, place]);
 
   const onKey = (e: React.KeyboardEvent<HTMLElement>) => {
     if (disabled) return;
@@ -245,22 +260,22 @@ export function Select({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        setActive((a) => step(a, 1));
+        highlight(step(active, 1));
         return;
       case "ArrowUp":
         e.preventDefault();
-        setActive((a) => step(a, -1));
+        highlight(step(active, -1));
         return;
       // In the search field Home and End move the caret, as in any text box.
       case "Home":
         if (typing) return;
         e.preventDefault();
-        setActive(step(-1, 1));
+        highlight(step(-1, 1));
         return;
       case "End":
         if (typing) return;
         e.preventDefault();
-        setActive(step(shown.length, -1));
+        highlight(step(shown.length, -1));
         return;
       case "Enter":
         e.preventDefault();
@@ -294,7 +309,7 @@ export function Select({
       t.text = (now - t.at < 700 ? t.text : "") + e.key.toLowerCase();
       t.at = now;
       const i = shown.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(t.text));
-      if (i >= 0) setActive(i);
+      if (i >= 0) highlight(i);
     }
   };
 
@@ -350,7 +365,8 @@ export function Select({
               left: place.left,
               minWidth: place.width,
               maxHeight: place.maxHeight,
-              ...(place.up ? { bottom: window.innerHeight - place.top } : { top: place.top }),
+              top: place.top,
+              transform: place.up ? "translateY(-100%)" : undefined,
             }}
           >
             {searchable && (

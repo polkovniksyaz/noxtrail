@@ -29,7 +29,7 @@ const LEGACY_ENTRY: &str = "fury";
 
 #[derive(Serialize)]
 pub struct Client {
-    /// "claude_desktop" | "cursor"
+    /// "claude_desktop" | "cursor" | "codex"
     id: &'static str,
     /// The application looks installed: its configuration directory exists.
     installed: bool,
@@ -49,6 +49,7 @@ pub struct State {
     agent_problem: Option<&'static str>,
     clients: Vec<Client>,
     claude_code: Option<String>,
+    codex_command: Option<String>,
     snippet: Option<String>,
     skill_installed: bool,
     skill_path: String,
@@ -92,6 +93,7 @@ fn configs(id: &str) -> Vec<PathBuf> {
             }
         }
         "cursor" => vec![home().join(".cursor").join("mcp.json")],
+        "codex" => vec![crate::codex_config::path()],
         _ => Vec::new(),
     }
 }
@@ -190,6 +192,11 @@ fn ours<'a>(config: &'a Value, expected: Option<&Value>) -> Option<&'a Value> {
 fn client(id: &'static str, agent: Option<&Path>) -> Client {
     let paths = configs(id);
     let installed = paths.iter().any(|p| p.parent().is_some_and(Path::exists));
+    if id == "codex" {
+        let path = &paths[0];
+        let (connected, stale) = crate::codex_config::status(path, agent);
+        return Client { id, installed, connected, stale, config: path.display().to_string() };
+    }
     let want = agent.map(entry);
     let found: Vec<Value> = paths
         .iter()
@@ -223,8 +230,13 @@ fn state() -> State {
     State {
         agent: agent.as_ref().map(|p| p.display().to_string()),
         agent_problem,
-        clients: vec![client("claude_desktop", usable), client("cursor", usable)],
+        clients: vec![client("claude_desktop", usable), client("cursor", usable), client("codex", usable)],
         claude_code: usable.map(claude_code_command),
+        codex_command: usable.map(|agent| {
+            let path = agent.to_string_lossy();
+            let escaped = if cfg!(windows) { path.replace('\'', "''") } else { path.replace('\'', "'\\''") };
+            format!("codex mcp add noxtrail -- '{escaped}' mcp")
+        }),
         snippet: usable.map(|a| {
             serde_json::to_string_pretty(&json!({ "mcpServers": { ENTRY: entry(a) } })).unwrap_or_default()
         }),
@@ -251,6 +263,10 @@ pub async fn assistants_connect(client: String) -> Result<State, ApiErr> {
         }
         _ => return Err(ApiErr::local("the Noxtrail agent was not found beside the application")),
     };
+    if client == "codex" {
+        crate::codex_config::edit(&crate::codex_config::path(), Some(&agent))?;
+        return Ok(state());
+    }
     let paths = configs(&client);
     if paths.is_empty() {
         return Err(ApiErr::local(format!("unknown assistant {client:?}")));
@@ -268,6 +284,10 @@ pub async fn assistants_connect(client: String) -> Result<State, ApiErr> {
 
 #[tauri::command]
 pub async fn assistants_disconnect(client: String) -> Result<State, ApiErr> {
+    if client == "codex" {
+        crate::codex_config::edit(&crate::codex_config::path(), None)?;
+        return Ok(state());
+    }
     let want = agent().0.as_deref().map(entry);
     for path in configs(&client) {
         if !path.exists() {

@@ -4566,12 +4566,44 @@ pub async fn save_server_kit(dir: String) -> Result<serde_json::Value, ApiErr> {
 }
 
 fn shellexpand(p: &str) -> String {
-    if let Some(rest) = p.strip_prefix("~/") {
-        if let Some(home) = std::env::var_os("HOME") {
+    if let Some(rest) = p.strip_prefix("~/").or_else(|| p.strip_prefix("~\\")).or_else(|| (p == "~").then_some("")) {
+        let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        if let Some(home) = std::env::var_os(var) {
             return std::path::Path::new(&home).join(rest).display().to_string();
         }
     }
     p.to_string()
+}
+
+#[cfg(test)]
+mod server_kit_tests {
+    #[test]
+    fn home_shorthand_uses_the_current_platform_home() {
+        let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        if let Some(home) = std::env::var_os(var) {
+            let expected = std::path::Path::new(&home).join("noxtrail-server");
+            assert_eq!(std::path::PathBuf::from(super::shellexpand("~/noxtrail-server")), expected);
+            assert_eq!(std::path::PathBuf::from(super::shellexpand("~\\noxtrail-server")), expected);
+        }
+    }
+    #[test]
+    fn standalone_kit_contains_a_server_workspace_and_deployment_files() {
+        const KIT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/server-kit.tar.gz"));
+        let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(KIT));
+        let mut files = std::collections::BTreeMap::new();
+        for entry in archive.entries().unwrap() {
+            use std::io::Read;
+            let mut entry = entry.unwrap(); let path = entry.path().unwrap().to_string_lossy().into_owned();
+            let mut bytes = Vec::new(); entry.read_to_end(&mut bytes).unwrap(); files.insert(path, bytes);
+        }
+        for required in ["Cargo.toml", "Cargo.lock", "README.md", "LICENSE", "NOTICE", ".env.example", "docker-compose.yml", "server/Dockerfile", "deploy/bootstrap-db.sql", "server/src/main.rs", "shared-rs/Cargo.toml", "docs/13-self-hosting.md"] {
+            assert!(files.contains_key(required), "Missing {required}");
+        }
+        let workspace = String::from_utf8(files["Cargo.toml"].clone()).unwrap();
+        assert!(workspace.contains(&format!("version = \"{}\"", env!("CARGO_PKG_VERSION"))));
+        assert!(!workspace.contains("desktop/src-tauri")); assert!(!workspace.contains("\"agent\""));
+        assert!(!files.keys().any(|name| name.starts_with("site/") || name.ends_with(".exe") || name.ends_with(".db")));
+    }
 }
 
 

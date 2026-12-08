@@ -26,6 +26,21 @@ services:
       timeout: 3s
       retries: 20
 
+  db-init:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: noxtrail
+      PGDATABASE: noxtrail
+      PGPASSWORD: ${NOXTRAIL_DB_PASSWORD:?set NOXTRAIL_DB_PASSWORD in .env}
+    volumes:
+      - ./deploy/bootstrap-db.sql:/bootstrap-db.sql:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/bootstrap-db.sql"]
+    restart: "no"
+
   server:
     image: noxtrail-server:local
     pull_policy: build
@@ -36,8 +51,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgres://noxtrail:${NOXTRAIL_DB_PASSWORD}@db:5432/noxtrail
+      DATABASE_URL: postgres://noxtrail_app:${NOXTRAIL_DB_PASSWORD}@db:5432/noxtrail
       BIND: 0.0.0.0:8901
       # Mail for confirming invited addresses (docs/13). Empty: off.
       NOXTRAIL_SMTP_URL: ${NOXTRAIL_SMTP_URL:-}

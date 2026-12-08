@@ -27,6 +27,7 @@
 import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 
 const env = (k) => {
@@ -512,7 +513,7 @@ async function main() {
   console.log("\n== 7. A machine captured by one member is the team's (server 0016)");
   {
     // A shipped persona under a new id stands in for a capture.
-    const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
+    const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
     const persona = JSON.parse(fs.readFileSync(path.join(repo, "shared/personas/windows-11-rtx4060-1920x1080.json"), "utf8"));
     persona.id = "e2e-captured-desk";
     const refused = await api("POST", `/v1/projects/${t.projectId}/profiles`, t.tokens.A, {

@@ -27,14 +27,14 @@
 - VPS: 1 vCPU и 1 ГБ RAM. С 0.2.21 сервер ставится готовым: к каждому релизу
   приложены статические `noxtrail-server-<версия>-linux-x86_64.tar.gz` и
   `…-linux-aarch64.tar.gz` с контрольными суммами, а образ лежит в
-  `ghcr.io/furyteamtop/noxtrail-server`. И [`deploy/server-install.sh`](../deploy/server-install.sh),
+  `noxtrail-server:local`. И [`deploy/server-install.sh`](../deploy/server-install.sh),
   и `docker compose` берут готовое; собирать из исходников нужно только свой
   код (`NOXTRAIL_BUILD_FROM_SOURCE=1` или `docker-compose.build.yml`). Для сборки
   на самом VPS нужно 2 vCPU и 4 ГБ: скрипт заводит 2 ГБ свопа, потому что на
   четырёх гигабайтах линковка временами падает OOM-киллом.
 - Диск считается по бандлам, а не по базе. Бандл — это цельный профиль
   браузера, Caddy принимает до 512 МБ на загрузку (:198-202), и всё это лежит
-  на самом сервере в `/var/lib/fury/bundles` (:70, :143). 10 ГБ — это десяток
+  на самом сервере в `/var/lib/noxtrail/bundles` (:70, :143). 10 ГБ — это десяток
   профилей, а не команда.
 - Сервер при этом остаётся намеренно «тупым»: не генерирует отпечатки, не
   расшифровывает бандлы, не проксирует трафик профилей. Этого хватает на
@@ -43,7 +43,7 @@
 - Доменное имя и TLS. Без него сессионные токены пойдут открытым текстом.
 
 S3-совместимое хранилище не нужно и не используется. Сервер кладёт бандлы прямо
-в файловую систему: `NOXTRAIL_BUNDLE_DIR`, по умолчанию `/var/lib/fury/bundles`, — и
+в файловую систему: `NOXTRAIL_BUNDLE_DIR`, по умолчанию `/var/lib/noxtrail/bundles`, — и
 проверяет каталог на запись при старте, до открытия сокета, а не при первой
 загрузке ([server/src/api.rs:2640-2675](../server/src/api.rs)). Узнать, что
 каталога нет, в момент, когда оператор закрывает браузер после рабочего дня, —
@@ -52,50 +52,38 @@ S3-совместимое хранилище не нужно и не испол�
 Колонка в базе называется `s3_key`. Это имя от прежнего плана, а не признак
 того, что где-то есть S3.
 
-## Быстрый путь: docker compose
+## Быстрый путь: Docker Compose
 
-```bash
-git clone https://github.com/furyteamtop/fury-antidetect-browser && cd fury-antidetect-browser
-cp .env.example .env          # задайте NOXTRAIL_DB_PASSWORD
-docker compose up -d
+Возьмите комплект из Noxtrail: «Аккаунт → Свой сервер → Сохранить исходники сервера». В нём уже есть `Cargo.toml`, `Cargo.lock`, Dockerfile, Compose и инструкция `README.md`. Альтернатива — свой checkout исходников Noxtrail.
+
+```sh
+cp .env.example .env
+# В .env задайте NOXTRAIL_DB_PASSWORD: случайные латинские буквы и цифры.
+docker compose up -d --build
+docker compose logs --tail=80 server
 ```
 
-Всё. Поднимается Postgres и сервер, миграции применяются сами при старте.
-Сервер скачивается готовым образом, ничего не компилируется. `NOXTRAIL_VERSION` в
-`.env` закрепляет версию; без неё берётся последняя. Собрать из исходников:
-`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
-Сервер слушает `127.0.0.1:8901` — наружу его выводит обратный прокси, см. TLS
-ниже. База лежит в томе `fury-db`, профили — в томе `fury-bundles`; копировать
-нужно оба. До 02.10.2026 тома для профилей не было, и сервер из этого файла не
-стартовал. Обновление, резервные копии и настройки nginx для профилей — в
-[docs/14](14-team-server.md#если-на-машине-уже-есть-другие-сайты--docker-вместо-pushsh).
+Образ `noxtrail-server:local` собирается из исходников. Загрузка готового образа Noxtrail не требуется. PostgreSQL запускается отдельно, затем `db-init` готовит обычную роль `noxtrail_app`. Приложение работает без прав суперпользователя БД, чтобы политики доступа к строкам применялись и к владельцу таблиц.
 
-Проверьте:
+Проверка:
 
-```bash
-curl -s http://127.0.0.1:8901/v1/me
+```sh
+curl -i http://127.0.0.1:8901/v1/me
 ```
 
-Ответ должен быть ровно `{"error":"unauthenticated"}` с кодом 401 — приложение
-использует это как признак «здесь Fury».
+Ожидаются код 401 и `{"error":"unauthenticated"}`. Затем создайте первого владельца:
 
-Дальше — [первый пользователь](#первый-пользователь-если-регистрация-закрыта):
-на пустом сервере некому вас пригласить, и первый код печатает сам сервер. В
-compose это одна команда, `docker compose exec server noxtrail-server invite …`, там
-она и описана.
+```sh
+docker compose exec server noxtrail-server invite --email owner@example.com --org "Моя команда"
+```
+
+В приложении укажите адрес сервера, выберите «Есть приглашение», введите полученный код и создайте пароль. Публичная регистрация по умолчанию закрыта.
+
+Compose слушает только `127.0.0.1:8901`. Для удалённого доступа настройте HTTPS-прокси перед этим портом; на компьютерах участников используйте адрес этого прокси. Именованные тома `noxtrail-db` и `noxtrail-bundles` сохраняют данные между пересборками. Не выполняйте `docker compose down -v` при обновлении.
 
 ## Установка без docker
 
-Готовый бинарь со страницы релиза (подставьте версию и `aarch64` для ARM):
-
-```bash
-V=0.2.21; A=x86_64
-curl -fLO https://github.com/furyteamtop/fury-antidetect-browser/releases/download/v$V/noxtrail-server-$V-linux-$A.tar.gz
-curl -fL https://github.com/furyteamtop/fury-antidetect-browser/releases/download/v$V/noxtrail-server-$V-linux-$A.tar.gz.sha256 | sha256sum -c
-tar -xzf noxtrail-server-$V-linux-$A.tar.gz && ./noxtrail-server --version
-```
-
-Или из исходников:
+Сервер Noxtrail собирается из исходников:
 
 ```bash
 cargo build --release -p noxtrail-server
@@ -104,13 +92,13 @@ cargo build --release -p noxtrail-server
 Создайте базу:
 
 ```bash
-sudo -u postgres createuser fury --pwprompt && sudo -u postgres createdb -O fury fury
+sudo -u postgres createuser noxtrail --pwprompt && sudo -u postgres createdb -O noxtrail noxtrail
 ```
 
 Запустите. Миграции применяются сами при старте — отдельного шага нет:
 
 ```bash
-DATABASE_URL=postgres://fury:ПАРОЛЬ@127.0.0.1:5432/fury BIND=127.0.0.1:8901 ./target/release/noxtrail-server
+DATABASE_URL=postgres://noxtrail:ПАРОЛЬ@127.0.0.1:5432/noxtrail BIND=127.0.0.1:8901 ./target/release/noxtrail-server
 ```
 
 Проверьте, что сервер отвечает так, как ожидает клиент:
@@ -120,7 +108,7 @@ curl -s http://127.0.0.1:8901/v1/me
 ```
 
 Ответ должен быть ровно `{"error":"unauthenticated"}` с кодом 401. Приложение
-использует это как признак «здесь Fury» — если ответ другой, оно откажется
+использует это как признак «здесь Noxtrail» — если ответ другой, оно откажется
 подключаться, и это правильно: адрес с опечаткой иначе всплыл бы позже, при входе,
 и выглядел бы как неверный пароль.
 
@@ -130,7 +118,7 @@ curl -s http://127.0.0.1:8901/v1/me
 отказом, пока сервер не запущен с `NOXTRAIL_OPEN_SIGNUP=1`
 ([server/src/main.rs:73-78](../server/src/main.rs),
 [server/src/api.rs:237-247](../server/src/api.rs)); установщик пишет в
-`/etc/fury/fury.env` явный `NOXTRAIL_OPEN_SIGNUP=0`
+`/etc/noxtrail/noxtrail.env` явный `NOXTRAIL_OPEN_SIGNUP=0`
 ([deploy/server-install.sh:145-154](../deploy/server-install.sh)). Выключена —
 потому что self-hosted сервер это чья-то личная машина, и «пусть заходит любой,
 кто нашёл адрес» не та политика, которую наследуют вместе с установкой.
@@ -168,7 +156,7 @@ curl -s http://127.0.0.1:8901/v1/me
 Изоляция полная, **справедливость — нет**. Прочитать чужое нельзя никому, а вот
 занять весь диск может один человек со скриптом, и первое, что вы об этом
 узнаете, — база отказывает в записи всем. Поэтому перед тем как открывать
-регистрацию, поставьте три потолка в `/etc/fury/fury.env`:
+регистрацию, поставьте три потолка в `/etc/noxtrail/noxtrail.env`:
 
 ```
 NOXTRAIL_MAX_ORGS=50                    # организаций на сервере всего
@@ -221,8 +209,8 @@ NOXTRAIL_MAX_STORAGE_PER_ORG=5368709120 # байт бандлов на орга�
 делают из приложения. Делается из шелла машины, где стоит база:
 
 ```bash
-sudo -u postgres psql -c "DELETE FROM organizations WHERE name = 'Кого убираем';" fury
-sudo -u postgres psql -c "DELETE FROM users WHERE email = 'кого@убираем';" fury
+sudo -u postgres psql -c "DELETE FROM organizations WHERE name = 'Кого убираем';" noxtrail
+sudo -u postgres psql -c "DELETE FROM users WHERE email = 'кого@убираем';" noxtrail
 ```
 
 Аудит при этом **остаётся**. Записи теряют ссылку на организацию (`org_id`
@@ -240,7 +228,7 @@ sudo -u postgres psql -c "DELETE FROM users WHERE email = 'кого@убирае
 всё, что описывает событие:
 
 ```
-как роль fury:  UPDATE audit_events SET action='подделка'  →  permission denied
+как роль noxtrail:  UPDATE audit_events SET action='подделка'  →  permission denied
                 DELETE FROM audit_events                    →  permission denied
 ```
 
@@ -262,12 +250,12 @@ sudo -u postgres psql -c "DELETE FROM users WHERE email = 'кого@убирае
 сервер тому, кто на нём сидит.
 
 Подойдёт любой SMTP: Resend, Postmark, Mailgun, Яндекс, свой. В
-`/etc/fury/fury.env` (или в `.env` для docker compose):
+`/etc/noxtrail/noxtrail.env` (или в `.env` для docker compose):
 
 ```bash
 NOXTRAIL_SMTP_URL=smtps://user:password@smtp.example.com:465
 # или: smtp://user:password@smtp.example.com:587?tls=required
-NOXTRAIL_MAIL_FROM=Fury <noreply@example.com>
+NOXTRAIL_MAIL_FROM=Noxtrail <noreply@example.com>
 ```
 
 Перезапустите сервер и проверьте лог: `mail: on` значит, что SMTP ответил и
@@ -296,11 +284,11 @@ docker compose exec server noxtrail-server invite --email you@example.com --org 
 Если сервер собран и запущен руками:
 
 ```bash
-DATABASE_URL=postgres://fury:ПАРОЛЬ@127.0.0.1:5432/fury \
+DATABASE_URL=postgres://noxtrail:ПАРОЛЬ@127.0.0.1:5432/noxtrail \
   ./target/release/noxtrail-server invite --email you@example.com --org "Моя команда"
 ```
 
-Если ставили `deploy/server-install.sh`, переменная лежит в `/etc/fury/fury.env`,
+Если ставили `deploy/server-install.sh`, переменная лежит в `/etc/noxtrail/noxtrail.env`,
 и путь описан в [14](14-team-server.md#3-завести-себя--владельца).
 
 Команда напечатает код вида `5rrk-qgfr-gtyd-mw0f-sp12-axzy-0jsz-sx19`. Он живёт
@@ -342,7 +330,7 @@ DATABASE_URL=postgres://fury:ПАРОЛЬ@127.0.0.1:5432/fury \
 Поставьте перед ним обратный прокси. Caddy делает сертификат сам:
 
 ```
-fury.example.com {
+noxtrail.example.com {
     reverse_proxy 127.0.0.1:8901
 }
 ```
@@ -373,8 +361,8 @@ fury.example.com {
 ## Резервные копии
 
 ```bash
-sudo -u postgres pg_dump -Fc fury > fury-$(date +%F).dump
-tar czf fury-bundles-$(date +%F).tar.gz -C /var/lib/fury bundles
+sudo -u postgres pg_dump -Fc noxtrail > noxtrail-$(date +%F).dump
+tar czf noxtrail-bundles-$(date +%F).tar.gz -C /var/lib/noxtrail bundles
 ```
 
 Обе, и обе обязательны. База без бандлов — список профилей, которые нельзя
@@ -386,8 +374,8 @@ tar czf fury-bundles-$(date +%F).tar.gz -C /var/lib/fury bundles
 `NOXTRAIL_BUNDLE_DIR` ([deploy/server-install.sh:143](../deploy/server-install.sh)).
 
 Локальные данные каждый бэкапит у себя. Агент держит всё в одном каталоге —
-`~/Library/Application Support/Fury` на macOS, `%APPDATA%\Fury` на Windows,
-`$XDG_DATA_HOME/fury` на Linux, либо `NOXTRAIL_HOME`, если он задан
+`~/Library/Application Support/Noxtrail` на macOS, `%APPDATA%\Noxtrail` на Windows,
+`$XDG_DATA_HOME/noxtrail` на Linux, либо `NOXTRAIL_HOME`, если он задан
 ([agent/src/paths.rs:17-39](../agent/src/paths.rs)). Команды `noxtrail-agent status`
 не существует: у агента есть `serve`, `relay`, `launch`, `check-fingerprint` и
 `install-core` ([agent/src/main.rs](../agent/src/main.rs)).
@@ -413,7 +401,7 @@ git pull && cargo build --release -p noxtrail-server
 - **Синхронизация бандлов написана.** `POST` и `GET`
   `/v1/profiles/{id}/bundle` ([server/src/api.rs:2684-2850](../server/src/api.rs)):
   загрузку авторизует не только право, но и удерживаемый лок, а расхождение
-  `x-fury-base-version` — это 409, а не молчаливая перезапись чужой сессии.
+  `x-noxtrail-base-version` — это 409, а не молчаливая перезапись чужой сессии.
   Агент тянет бандл перед стартом и толкает после
   ([agent/src/sync.rs](../agent/src/sync.rs)).
 - **Шифрование на клиенте написано.** Бандл пакуется и шифруется на машине

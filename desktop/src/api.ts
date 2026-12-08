@@ -118,6 +118,7 @@ export interface TotpCode {
 export type Origin = "local" | "team" | "shared";
 export type IncomingBrowserLink = { id: string; url: string };
 export type DefaultBrowserState = { supported: boolean; is_default: boolean };
+export type StartupState = { supported: boolean; enabled: boolean; start_minimized: boolean };
 
 export interface Profile {
   id: string;
@@ -829,8 +830,9 @@ if (isDesktop && typeof localStorage !== "undefined") {
 export type Assistants = {
   agent: string | null;
   agent_problem: "missing" | "not_installed" | null;
-  clients: { id: "claude_desktop" | "cursor"; installed: boolean; connected: boolean; stale: boolean; config: string }[];
+  clients: { id: "claude_desktop" | "cursor" | "codex"; installed: boolean; connected: boolean; stale: boolean; config: string }[];
   claude_code: string | null;
+  codex_command: string | null;
   snippet: string | null;
   skill_installed: boolean;
   skill_path: string;
@@ -1304,6 +1306,8 @@ export const api = {
    *  so a link that looks like one does nothing until it goes through here. */
   openUrl: (url: string): Promise<void> => cmd<void>("open_url", { url }),
   defaultBrowserState: (): Promise<DefaultBrowserState> => cmd("default_browser_state"),
+  startupState: (): Promise<StartupState> => cmd("startup_state"),
+  setStartup: (enabled: boolean, startMinimized: boolean): Promise<StartupState> => cmd("set_startup", { enabled, startMinimized }),
   configureDefaultBrowser: (): Promise<DefaultBrowserState> => cmd("configure_default_browser"),
   pendingBrowserLink: (): Promise<IncomingBrowserLink | null> => cmd("pending_browser_link"),
   browserLinkProfiles: (): Promise<Profile[]> => cmd("browser_link_profiles"),

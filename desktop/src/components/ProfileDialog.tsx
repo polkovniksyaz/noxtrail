@@ -14,6 +14,7 @@ import { countryPrefix } from "../flag";
 import { ProfileExtensions } from "./ProfileExtensions";
 import { Select } from "./Select";
 import { SuggestInput } from "./SuggestInput";
+import { LANGUAGE_SETS } from "../languagePresets";
 
 // "Logins" only exists for a profile that has been saved: a login belongs to a
 // profile id, and there is no id until the first save. Showing an empty tab on
@@ -85,33 +86,6 @@ function ProfileSection({ id, title, description, collapsed, onToggle, sectionRe
  * sum to well under one, so an un-normalised draw would fall past the end most
  * of the time and always land on the last entry.
  */
-/** What Chrome sends for a country's install, most common first. Offered as a
- *  starting point for the languages box — the same strings the exit table in
- *  shared-rs/src/locale.rs produces, so picking one here claims exactly what a
- *  profile following that exit would have claimed. */
-const LANGUAGE_SETS = [
-  "en-US, en",
-  "en-GB, en-US, en",
-  "de-DE, de, en-US, en",
-  "fr-FR, fr, en-US, en",
-  "es-ES, es, en-US, en",
-  "es-419, es, en-US, en",
-  "it-IT, it, en-US, en",
-  "pt-BR, pt, en-US, en",
-  "pt-PT, pt, en-US, en",
-  "nl-NL, nl, en-US, en",
-  "pl-PL, pl, en-US, en",
-  "ru-RU, ru, en-US, en",
-  "uk-UA, uk, ru, en-US, en",
-  "tr-TR, tr, en-US, en",
-  "cs-CZ, cs, en-US, en",
-  "ro-RO, ro, en-US, en",
-  "sv-SE, sv, en-US, en",
-  "ja-JP, ja, en-US, en",
-  "ko-KR, ko, en-US, en",
-  "zh-CN, zh, en-US, en",
-];
-
 /** "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Direct3D11 vs_5_0 ps_5_0, D3D11)"
  *  is what the page sees; the card's name is what a person picks by. */
 function gpuName(renderer: string): string {
@@ -1104,6 +1078,11 @@ export function ProfileDialog({
                       onChange={(e) => setLanguages(e.target.value)}
                     />
                     <Select
+                      id="p-language-preset"
+                      aria-label={t("pd.langPresets")}
+                      searchable
+                      searchPlaceholder={ru ? "Поиск по языку или коду…" : "Search by language or code…"}
+                      emptySearchText={ru ? "Язык не найден" : "No matching language"}
                       value=""
                       style={{ marginTop: "var(--s-2)" }}
                       onChange={(e) => e.target.value && setLanguages(e.target.value)}
@@ -1121,6 +1100,9 @@ export function ProfileDialog({
                   <div>
                     <Select
                       id="p-ui"
+                      searchable
+                      searchPlaceholder={ru ? "Поиск языка браузера…" : "Search browser languages…"}
+                      emptySearchText={ru ? "Язык не найден" : "No matching language"}
                       value={overrides.ui_locale ?? ""}
                       onChange={(e) => setOv({ ui_locale: e.target.value || undefined })}
                     >

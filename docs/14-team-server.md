@@ -45,7 +45,7 @@ systemctl reload ssh
 С вашей машины, из корня репозитория:
 
 ```bash
-./deploy/push.sh root@ВАШ_АДРЕС ВАШ-АДРЕС-С-ДЕФИСАМИ.sslip.io
+bash ./deploy/push.sh root@ВАШ_АДРЕС ВАШ-АДРЕС-С-ДЕФИСАМИ.sslip.io
 ```
 
 Второй аргумент — имя, на которое выпишется сертификат. Своего домена нет —
@@ -57,166 +57,28 @@ systemctl reload ssh
 Скрипт ставит Postgres, собирает сервер из исходников, кладёт systemd-юнит с
 урезанными правами, включает ufw (22, 80, 443) и Caddy, который сам получает и
 продлевает сертификат. В конце он сам проверяет, что `/v1/me` отвечает ровно
-`401 {"error":"unauthenticated"}` — приложение считает признаком «здесь Fury»
+`401 {"error":"unauthenticated"}` — приложение считает признаком «здесь Noxtrail»
 именно это, и установка не считается законченной, пока ответ другой.
 
 Обновить сервер потом — та же команда.
 
-### Если на машине уже есть другие сайты — Docker вместо push.sh
+### Если на машине уже есть другие сайты — Docker Compose
 
-`push.sh` рассчитан на пустую машину: он ставит Caddy на порты 80 и 443, свой
-Postgres и включает ufw. На сервере, где уже работают сайты через nginx и общий
-Postgres, он сломает соседей. Так было у тестера 01.10.2026, и его команда
-правильно не стала его запускать. Для такой машины — `docker compose` из корня
-репозитория: Postgres и сервер в своих контейнерах, наружу только
-`127.0.0.1:8901`, а TLS делает ваш nginx.
+Сохраните комплект сервера из Noxtrail либо используйте исходники проекта. Из папки комплекта:
 
-Раздел написан 02.10.2026 по файлам репозитория. На машине с Docker в этот день
-его не прогоняли — Docker не было ни на одной из наших.
-
-Сервер приходит готовым образом `ghcr.io/furyteamtop/noxtrail-server:<версия>`:
-его собирает и проверяет CI на каждый релиз, и `docker compose` его просто
-скачивает. Какую версию запускать, решает `NOXTRAIL_VERSION` в `.env`, а не
-`git checkout`: файлы репозитория нужны только ради `docker-compose.yml`.
-Собрать сервер у себя из исходников тоже можно, это вариант Б ниже, но на
-маленькой машине это от нескольких минут до получаса.
-
-**Первый запуск.**
-
-```bash
-git clone https://github.com/furyteamtop/fury-antidetect-browser fury && cd fury
+```sh
 cp .env.example .env
-# в .env: NOXTRAIL_DB_PASSWORD=свой пароль, NOXTRAIL_VERSION=0.8.4 (последняя версия со страницы релизов)
-docker compose up -d
-curl -s http://127.0.0.1:8901/v1/me  # должно быть {"error":"unauthenticated"}
+# Задайте NOXTRAIL_DB_PASSWORD — случайные латинские буквы и цифры.
+docker compose up -d --build
+docker compose logs --tail=80 server
+curl -i http://127.0.0.1:8901/v1/me
 ```
 
-Версию лучше указать явно. Пустая `NOXTRAIL_VERSION` означает `latest`, а
-`latest` Docker скачивает один раз и дальше сам не обновляет: через месяц
-это будет та версия, что была новой в день установки.
+Сервер должен ответить 401 и `{"error":"unauthenticated"}`. Готовый образ из чужого реестра не используется: `noxtrail-server:local` собирается из приложенных исходников. Сервис `db-init` создаёт обычную роль PostgreSQL и передаёт ей существующие таблицы приложения без удаления данных.
 
-Данные живут в двух томах: `fury-db` (база) и `fury-bundles` (сами профили,
-`/var/lib/fury/bundles` в контейнере). Пересборка и замена контейнера их не
-трогает, `docker compose down -v` — стирает.
+Порт API привязан к loopback. Добавьте к существующему HTTPS-прокси свой домен и направьте его на `127.0.0.1:8901`. Не направляйте этот домен на порт PostgreSQL. В Noxtrail на компьютерах команды вводите полный `https://` адрес. Настройки прокси описаны в [руководстве по серверу](13-self-hosting.md).
 
-**nginx перед ним.** Обычный `server` с вашим сертификатом и `proxy_pass` на
-`127.0.0.1:8901`, плюс три строки, без которых профили не пройдут:
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8901;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-
-    # Профиль приходит одним запросом. Сервер принимает до 1 ГБ
-    # (NOXTRAIL_MAX_BUNDLE_BYTES), по умолчанию nginx режет на 1 МБ.
-    client_max_body_size 1024m;
-    # Отдавать тело серверу по мере получения, а не сначала целиком во
-    # временный файл nginx.
-    proxy_request_buffering off;
-    # Агент ждёт передачу профиля до пяти минут; nginx по умолчанию — минуту.
-    proxy_read_timeout 300s;
-    proxy_send_timeout 300s;
-}
-```
-
-Почему у тестера на старой машине выгрузка шла по 0,06–0,5 МБ/с, а на чистой
-«всё летает», не выяснено: скачивание со старой было быстрым, и по логу клиента
-сторону не определить. Если на общей машине выгрузка медленная, а `speedtest`
-на клиенте показывает нормальный Upload — смотрите nginx и диск этой машины.
-
-**Обновление** — четыре шага, и первый не пропускайте. Шаг 3 зависит от того,
-как сервер запущен: готовым образом (вариант А, так ставит «Первый запуск»
-выше) или собран у вас из исходников (вариант Б). Не знаете — посмотрите
-`docker compose images server`: `ghcr.io/furyteamtop/noxtrail-server` это А,
-`noxtrail-server` с тегом `local` это Б.
-
-```bash
-cd fury
-
-# 1. Копии базы и профилей. Имя тома с профилями — с префиксом проекта,
-#    обычно fury_fury-bundles; точное покажет `docker volume ls`.
-docker compose exec -T db pg_dump -U fury fury | gzip > ~/fury-$(date +%F).sql.gz
-docker run --rm -v fury_fury-bundles:/b -v "$HOME":/out debian:bookworm-slim \
-  tar czf /out/fury-bundles-$(date +%F).tar.gz -C /b .
-
-# 2. Свежий docker-compose.yml и нужная версия
-git fetch --tags
-git checkout v0.8.4
-```
-
-**3А. Готовый образ.** Поставьте в `.env` строку `NOXTRAIL_VERSION=0.8.4` и:
-
-```bash
-docker compose pull server
-docker compose up -d server
-```
-
-Именно `pull`, а не `up --build`: в `docker-compose.yml` у сервера нет
-`build`, поэтому `--build` ничего не собирает и не скачивает, и Docker молча
-запускает старый образ, который уже лежит на машине.
-
-**3Б. Сборка из исходников** того тега, что выбран в шаге 2:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build server
-```
-
-Ключ `-f docker-compose.build.yml` нужен каждый раз. Без него Docker
-возьмёт готовый образ по `NOXTRAIL_VERSION`, а не то, что вы собрали.
-
-**4. Проверить.** База не перезапускается, миграции применяются сами при
-старте сервера.
-
-```bash
-docker compose logs --tail=20 server      # последняя строка — "noxtrail-server listening"
-curl -s http://127.0.0.1:8901/v1/me       # {"error":"unauthenticated"}
-docker compose images server              # версия та, на которую обновляли
-```
-
-**Откат** — только из копии. Миграции идут в одну сторону: старая версия
-сервера на базе, которую уже обновила новая, не запустится и скажет, что не
-знает применённую миграцию. Значит: вернуть прежнюю `NOXTRAIL_VERSION` (или
-прежний тег для варианта Б), восстановить дамп из шага 1 и повторить шаг 3.
-
-**Если сервер поднят по `docker-compose.yml` до 02.10.2026** — сначала найдите,
-где лежат профили. В том файле не было тома для них, а образ не создавал
-каталог, поэтому сервер в нём просто не стартовал (`cannot create the bundle
-directory /var/lib/fury/bundles (Permission denied)`). Если у вас работает,
-значит, вы задали `NOXTRAIL_BUNDLE_DIR` или монтирование сами — проверьте, что это
-том, а не каталог внутри контейнера:
-
-```bash
-docker compose exec server sh -c 'echo "${NOXTRAIL_BUNDLE_DIR:-/var/lib/fury/bundles}"'
-docker inspect "$(docker compose ps -q server)" --format '{{json .Mounts}}'
-```
-
-Если путь из первой команды не попадает ни в одно монтирование из второй,
-профили живут в контейнере и пропадут при его замене. Вынесите их до
-обновления и верните после:
-
-```bash
-docker compose cp server:/var/lib/fury/bundles ./bundles-before-update
-# ... шаги 2-3 выше ...
-docker compose cp ./bundles-before-update/. server:/var/lib/fury/bundles/
-docker compose exec -u root server chown -R fury:fury /var/lib/fury/bundles
-```
-
-Если `NOXTRAIL_BUNDLE_DIR` у вас задан другим путём, подставьте его вместо
-`/var/lib/fury/bundles`.
-
-**Если домен в Cloudflare — запись должна быть «DNS only» (серое облако), не
-«Proxied».** Через прокси Cloudflare проходят маленькие запросы — вход, список
-профилей, блокировки, — и поэтому всё выглядит рабочим. Но профиль команды
-перед запуском скачивается с сервера целиком, а после закрытия браузера
-выгружается обратно, и это десятки и сотни мегабайт. У прокси Cloudflare на
-бесплатном тарифе потолок загрузки 100 МБ на запрос и 100 секунд ожидания
-ответа сервера. Как это выглядит, снято 27.09.2026 у тестера с таким сервером:
-запуск висит и падает с «the agent did not answer», в логе агента нет ни
-«pulled bundle», ни ошибки, а после закрытия браузера — `could not tidy up …
-error sending request for url (…/bundle)`. Caddy на сервере сам получает
-сертификат, так что ничего, кроме переключения облака, делать не нужно.
+Обновление: сделайте резервную копию базы и тома профилей, затем выполните `docker compose up -d --build`. Имена томов — `noxtrail-db` и `noxtrail-bundles`, с префиксом Compose-проекта. Посмотреть фактические имена можно командой `docker volume ls`. Не удаляйте тома при пересборке.
 
 ## 3. Завести себя — владельца
 
@@ -225,7 +87,7 @@ error sending request for url (…/bundle)`. Caddy на сервере сам п
 
 ```bash
 ssh root@ВАШ_АДРЕС
-source /etc/fury/fury.env && export DATABASE_URL
+source /etc/noxtrail/noxtrail.env && export DATABASE_URL
 noxtrail-server invite --email you@example.com --org "Моя команда"
 ```
 
@@ -400,8 +262,8 @@ noxtrail-server invite --email colleague@example.com --org-id <UUID> --role memb
 Две вещи, и обе обязательны:
 
 ```bash
-sudo -u postgres pg_dump fury | gzip > /var/backups/fury-$(date +%F).sql.gz
-tar czf /var/backups/fury-bundles-$(date +%F).tar.gz -C /var/lib/fury bundles
+sudo -u postgres pg_dump noxtrail | gzip > /var/backups/noxtrail-$(date +%F).sql.gz
+tar czf /var/backups/noxtrail-bundles-$(date +%F).tar.gz -C /var/lib/noxtrail bundles
 ```
 
 Сервер в Docker — те же две копии, командами из

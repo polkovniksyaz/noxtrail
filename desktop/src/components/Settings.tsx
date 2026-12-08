@@ -14,8 +14,9 @@ import { workspaceSectionLabels } from "../profileLayout";
 import { DefaultBrowserSettings } from "./BrowserLinks";
 import { AppPasswordSettings } from "./AppLock";
 import { UpdateCenter } from "./UpdateCenter";
+import { StartupSettings } from "./StartupSettings";
 
-const TABS = ["general", "system", "team", "data", "about"] as const;
+const TABS = ["general", "system", "startup", "team", "data", "about"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Settings are a continuous page with section navigation. */
@@ -96,6 +97,7 @@ export function Settings({
   const headings = {
     general: ru ? "Внешний вид" : "Appearance",
     system: ru ? "Система" : "System",
+    startup: ru ? "Запуск" : "Startup",
     team: t("set.tab.team"),
     data: t("set.tab.data"),
     about: t("set.tab.about"),
@@ -103,6 +105,7 @@ export function Settings({
   const index = {
     general: [t("set.language"), t("set.appearance"), t("col.lastOpened"), ru ? "тема" : "theme"],
     system: [ru ? "браузер по умолчанию ссылки локальный api пароль вход защита" : "default browser links local api password lock security"],
+    startup: [ru ? "автозапуск вход windows свёрнутый свернутый панель задач" : "autostart login windows minimized taskbar"],
     team: [t("set.teamServer")],
     data: [t("nav.import"), t("nav.export"), t("set.thisMachine")],
     about: ["Noxtrail AGPL", ru ? "версия авторы" : "version credits"],
@@ -222,6 +225,11 @@ export function Settings({
             <DefaultBrowserSettings />
             <AppPasswordSettings />
             <LocalApi />
+          </section>}
+
+          {!account && <section className="preferencesSection" id="settings-startup" ref={node => { sections.current.startup = node; }}>
+            <h2 className="preferencesHeading"><span><Icon name="play" /></span>{headings.startup}</h2>
+            <StartupSettings />
           </section>}
 
           {(!account || accountTab === "account") && (
@@ -596,7 +604,7 @@ function SelfHosting() {
                 </p>
               )}
               {t("host.step2")}
-              <pre className="mono snippet">./deploy/push.sh root@ADDRESS ADDRESS-with-dashes.sslip.io</pre>
+              <pre className="mono snippet">bash ./deploy/push.sh root@ADDRESS ADDRESS-with-dashes.sslip.io</pre>
             </li>
             <li>
               {t("host.step3")}

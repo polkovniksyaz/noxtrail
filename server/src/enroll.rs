@@ -198,7 +198,7 @@ pub async fn cli(args: &[String]) -> anyhow::Result<()> {
 
     println!("Invitation for {email} ({role}), valid {TTL_HOURS} hours:\n");
     println!("    {code}\n");
-    println!("Enter it in Fury under \"I have an invitation\", together with this");
+    println!("Enter it in Noxtrail under \"I have an invitation\", together with this");
     println!("server's address. The code is shown once — it is not stored.");
     Ok(())
 }

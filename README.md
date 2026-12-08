@@ -32,9 +32,12 @@ This is an independent fork of [Fury Browser](https://github.com/furyteamtop/fur
 | **Links from other apps** | Set Noxtrail as the Windows default browser and choose the profile for an incoming link. Closed profiles start with that link. |
 | **Your appearance** | Use light, dark or custom palettes; edit colors, save local themes, adjust scale and disable animations. |
 | **Local catalogs** | Search built-in CPU/GPU lists and choose Linux distribution presets. Available settings depend on the browser core. |
+| **Language search** | Choose from 75 language presets, search by language name or code, and search the browser UI languages. |
+| **Startup settings** | Start Noxtrail when signing in to Windows and optionally start minimized. Incoming links still show the profile chooser. |
+| **Codex MCP** | Import the Noxtrail MCP server into Codex while preserving other configuration entries and keeping a backup. |
 | **Optional entry password** | Lock entry to the desktop workspace. This does not encrypt browser profile files. |
 
-The upstream code also includes a local API, automation tools and a self-hosted team server. See [the source map](docs/DEVELOPMENT.md) before deploying those components.
+The project also includes a local API, automation tools and a self-hosted team server. Export a standalone server kit from the Account screen, or follow [the self-hosting guide](docs/13-self-hosting.md). The server uses PostgreSQL and stores encrypted profile bundles; Chromium runs on each participant's computer.
 
 ## Project status
 

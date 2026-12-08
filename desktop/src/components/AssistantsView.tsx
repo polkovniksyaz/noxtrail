@@ -16,7 +16,8 @@ import { useI18n } from "../i18n";
  *  client configs (src-tauri/assistants.rs). Nothing here talks to a model:
  *  the assistant, its account and its key are the person's own. */
 export function AssistantsView() {
-  const { t, say } = useI18n();
+  const { t, say, resolved } = useI18n();
+  const ru = resolved === "ru";
   const [st, setSt] = useState<Assistants | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function AssistantsView() {
     }
   };
 
-  const name = (id: string) => (id === "claude_desktop" ? "Claude Desktop" : "Cursor");
+  const name = (id: string) => (id === "claude_desktop" ? "Claude Desktop" : id === "codex" ? "Codex" : "Cursor");
 
   return (
     <div className="workspaceCards settings">
@@ -120,12 +121,21 @@ export function AssistantsView() {
                     disabled={busy || st.agent_problem !== null}
                     onClick={() => run(() => api.assistantsConnect(c.id), t("ai.connectedNote", { app: name(c.id) }))}
                   >
-                    {c.stale ? t("ai.reconnect") : t("ai.connectButton")}
+                    {c.stale ? t("ai.reconnect") : c.id === "codex" ? (ru ? "Импортировать в Codex" : "Import into Codex") : t("ai.connectButton")}
                   </button>
                 )}
               </div>
             ))}
           </div>
+
+          {st.codex_command && <div className="settingsGroup">
+            <h2>Codex CLI</h2>
+            <p>{ru ? "Можно подключить через кнопку импорта выше или командой. После импорта перезапустите Codex, чтобы загрузить инструменты Noxtrail." : "Use the import button above or this command. Restart Codex after importing to load Noxtrail tools."}</p>
+            <div className="row" style={{alignItems:"center"}}>
+              <code className="mono" style={{flex:1,minWidth:0,overflowWrap:"anywhere"}}>{st.codex_command}</code>
+              <button className="ghost" onClick={() => void copy(st.codex_command!)}>{t("ai.copy")}</button>
+            </div>
+          </div>}
 
           {st.claude_code && (
             <div className="settingsGroup">

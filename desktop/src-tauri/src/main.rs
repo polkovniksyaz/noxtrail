@@ -21,9 +21,11 @@ mod broker;
 mod browser_links;
 mod browser_start;
 mod commands;
+mod codex_config;
 mod crypto;
 mod session;
 mod settings;
+mod startup;
 mod links;
 mod update;
 
@@ -39,6 +41,9 @@ use settings::Settings;
 fn main() {
     let arguments: Vec<_> = std::env::args_os().skip(1)
         .map(|argument| argument.to_string_lossy().into_owned()).collect();
+    if arguments.iter().any(|argument| argument == "--unregister-browser") {
+        let _ = startup::unregister();
+    }
     if browser_links::installer_command(&arguments) {
         return;
     }
@@ -55,6 +60,7 @@ fn main() {
         // is the same user on two machines, where a single-instance guard on one
         // of them cannot help. The lock has to defend itself server-side.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if startup::automatic(argv.get(1..).unwrap_or_default()) { return; }
             browser_links::receive(app, argv.get(1..).unwrap_or_default());
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -118,6 +124,7 @@ fn main() {
                 recovery: Default::default(),
             });
             browser_links::receive(app.handle(), &arguments);
+            startup::apply(app.handle(), &app.state::<AppState>().config_dir, &arguments);
             // Team profiles for an AI assistant; answers only while the
             // person has allowed it. See broker.rs.
             tauri::async_runtime::spawn(broker::serve(app.handle().clone()));
@@ -136,6 +143,8 @@ fn main() {
             browser_links::configure_default_browser,
             commands::browser_link_profiles,
             commands::shell_state,
+            startup::startup_state,
+            startup::set_startup,
             commands::install_core,
             commands::download_core,
             commands::cancel_core_download,

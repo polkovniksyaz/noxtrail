@@ -1,5 +1,5 @@
 # Two stages: the toolchain never reaches the running image.
-FROM rust:1-slim AS build
+FROM rust:1-slim-bookworm AS build
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config && rm -rf /var/lib/apt/lists/*
 COPY deploy/workspace.toml ./Cargo.toml

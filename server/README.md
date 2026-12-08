@@ -15,11 +15,11 @@ No Docker needed. Any PostgreSQL 16+ will do; these are the exact steps used to
 verify the API:
 
 ```bash
-initdb -D /tmp/furypg -U fury --auth=trust
+initdb -D /tmp/noxtrailpg -U noxtrail --auth=trust
 ```
 
 ```bash
-pg_ctl -D /tmp/furypg -o "-p 55432 -k /tmp/fpg -c listen_addresses=127.0.0.1" start
+pg_ctl -D /tmp/noxtrailpg -o "-p 55432 -k /tmp/fpg -c listen_addresses=127.0.0.1" start
 ```
 
 The socket directory has to be short — a Unix socket path is capped at 103
@@ -27,11 +27,11 @@ bytes, and a long temp path fails with "could not create any Unix-domain
 sockets", which reads like a permissions problem and is not.
 
 ```bash
-createdb -h 127.0.0.1 -p 55432 -U fury fury
+createdb -h 127.0.0.1 -p 55432 -U noxtrail noxtrail
 ```
 
 ```bash
-DATABASE_URL=postgres://fury@127.0.0.1:55432/fury BIND=127.0.0.1:8901 cargo run -p noxtrail-server
+DATABASE_URL=postgres://noxtrail@127.0.0.1:55432/noxtrail BIND=127.0.0.1:8901 cargo run -p noxtrail-server
 ```
 
 **Let the server run the migrations.** Applying them by hand with `psql` leaves

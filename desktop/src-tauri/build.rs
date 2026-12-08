@@ -46,14 +46,17 @@ fn pack_server_kit() {
         append_without_target(&mut tar, &path, dir);
         println!("cargo:rerun-if-changed=../../{dir}");
     }
-    // The workspace manifest is deliberately NOT here, and the omission took a
-    // test to find. deploy/server-install.sh writes its own at line 102 —
-    // members = ["server", "shared-rs"] — because the repository's lists agent,
-    // desktop/src-tauri and tools/detect-suite, none of which travel and none of
-    // which belong on a server. Shipping the repository's manifest would put a
-    // file in the kit that cargo refuses to read until the installer replaces
-    // it, which is a confusing thing to hand somebody. This set is exactly what
-    // deploy/push.sh sends, and that is the set known to install.
+    // A standalone kit must also work with Docker Compose, without cloning
+    // the full browser repository or referring to files that did not travel.
+    for name in ["Cargo.lock", "docker-compose.yml", "docker-compose.build.yml", ".env.example", "LICENSE", "NOTICE", "docs/13-self-hosting.md", "docs/14-team-server.md", "docs/UPSTREAM.md"] {
+        let path = root.join(name);
+        tar.append_path_with_name(&path, name).unwrap_or_else(|e| panic!("server kit {name}: {e}"));
+        println!("cargo:rerun-if-changed=../../{name}");
+    }
+    tar.append_path_with_name(root.join("deploy/workspace.toml"), "Cargo.toml").expect("server workspace");
+    tar.append_path_with_name(root.join("deploy/README.md"), "README.md").expect("server kit instructions");
+    // The repository's full workspace includes agent and desktop crates that
+    // do not travel. The generated two-crate workspace works independently.
     tar.into_inner().expect("finish tar").finish().expect("finish gzip");
 }
 

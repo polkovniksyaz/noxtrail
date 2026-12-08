@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright 2026 polkovniksyaz
+
+// Explicit choices for navigator.languages / Accept-Language. The existing
+// presets keep their values; regional variants are intentional user choices.
+// This list does not change automatic language detection from the proxy exit.
+export const LANGUAGE_SETS = [
+  "en-US, en", "en-GB, en-US, en",
+  "de-DE, de, en-US, en", "fr-FR, fr, en-US, en",
+  "es-ES, es, en-US, en", "es-419, es, en-US, en",
+  "it-IT, it, en-US, en", "pt-BR, pt, en-US, en",
+  "pt-PT, pt, en-US, en", "nl-NL, nl, en-US, en",
+  "pl-PL, pl, en-US, en", "ru-RU, ru, en-US, en",
+  "uk-UA, uk, ru, en-US, en", "tr-TR, tr, en-US, en",
+  "cs-CZ, cs, en-US, en", "ro-RO, ro, en-US, en",
+  "sv-SE, sv, en-US, en", "ja-JP, ja, en-US, en",
+  "ko-KR, ko, en-US, en", "zh-CN, zh, en-US, en",
+  "af-ZA, af, en-US, en", "am-ET, am, en-US, en",
+  "ar-SA, ar, en-US, en", "bg-BG, bg, en-US, en",
+  "bn-IN, bn, en-US, en", "ca-ES, ca, en-US, en",
+  "da-DK, da, en-US, en", "el-GR, el, en-US, en",
+  "et-EE, et, en-US, en", "fa-IR, fa, en-US, en",
+  "fi-FI, fi, en-US, en", "fil-PH, fil, en-US, en",
+  "gu-IN, gu, en-US, en", "he-IL, he, en-US, en",
+  "hi-IN, hi, en-US, en", "hr-HR, hr, en-US, en",
+  "hu-HU, hu, en-US, en", "id-ID, id, en-US, en",
+  "kn-IN, kn, en-US, en", "lt-LT, lt, en-US, en",
+  "lv-LV, lv, en-US, en", "ml-IN, ml, en-US, en",
+  "mr-IN, mr, en-US, en", "ms-MY, ms, en-US, en",
+  "nb-NO, nb, en-US, en", "sk-SK, sk, en-US, en",
+  "sl-SI, sl, en-US, en", "sr-RS, sr, en-US, en",
+  "sw-KE, sw, en-US, en", "ta-IN, ta, en-US, en",
+  "te-IN, te, en-US, en", "th-TH, th, en-US, en",
+  "ur-PK, ur, en-US, en", "vi-VN, vi, en-US, en",
+  "zh-TW, zh, en-US, en",
+  "en-AU, en-GB, en-US, en", "en-CA, en-US, en",
+  "en-IN, en-GB, en-US, en", "en-IE, en-GB, en-US, en",
+  "en-NZ, en-GB, en-US, en", "en-SG, en-GB, en-US, en",
+  "en-ZA, en-GB, en-US, en", "fr-CA, fr, en-US, en",
+  "fr-BE, fr, en-US, en", "fr-CH, fr, en-US, en",
+  "de-AT, de, en-US, en", "de-CH, de, en-US, en",
+  "nl-BE, nl, en-US, en", "es-MX, es-419, es, en-US, en",
+  "es-AR, es-419, es, en-US, en", "es-CL, es-419, es, en-US, en",
+  "es-CO, es-419, es, en-US, en", "zh-HK, zh-TW, zh, en-US, en",
+  "ar-AE, ar, en-US, en", "ar-EG, ar, en-US, en",
+] as const;
