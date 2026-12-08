@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright 2026 Bogdan Shapovalov and the Fury authors
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 import { spreadPastedProxy } from "../proxyLine";
 import { proxyUrl, wgEndpoint } from "../proxyUrl";
@@ -31,6 +31,29 @@ const TAB_KEYS = {
   Advanced: "pd.tabAdvanced",
 } as const;
 export type Tab = (typeof TABS)[number];
+
+function ProfileSection({ id, title, description, collapsed, onToggle, sectionRef, children }: {
+  id: Tab;
+  title: string;
+  description: string;
+  collapsed: boolean;
+  onToggle: () => void;
+  sectionRef: (node: HTMLElement | null) => void;
+  children: ReactNode;
+}) {
+  return <section className="profileSection" ref={sectionRef} aria-labelledby={`profile-heading-${id}`}>
+    <h3>
+      <button type="button" id={`profile-heading-${id}`} className="profileSectionHeading"
+        aria-expanded={!collapsed} aria-controls={`profile-body-${id}`} onClick={onToggle}>
+        <span className="profileSectionNumber" aria-hidden="true">{String(TABS.indexOf(id) + 1).padStart(2, "0")}</span>
+        <span><strong>{title}</strong><small>{description}</small></span>
+        <svg className="profileSectionChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      </button>
+    </h3>
+    {/* Keep fields mounted: collapsing a section must not discard drafts. */}
+    <div id={`profile-body-${id}`} className="profileSectionBody" hidden={collapsed}>{children}</div>
+  </section>;
+}
 
 /** Creating or editing a profile.
  *
@@ -187,6 +210,52 @@ export function ProfileDialog({
   // The interface language, for naming languages in it.
   const lang = document.documentElement.lang || "en";
   const [tab, setTab] = useState<Tab>(initialTab ?? "General");
+  const sectionsScroll = useRef<HTMLDivElement>(null);
+  const sectionNodes = useRef<Partial<Record<Tab, HTMLElement | null>>>({});
+  const [collapsed, setCollapsed] = useState<Partial<Record<Tab, boolean>>>({});
+  const descriptions: Record<Tab, string> = ru ? {
+    General: "Имя, папка и заметки", Proxy: "Подключение и проверка сети",
+    Device: "Готовые конфигурации устройств", Machine: "Язык, экран и оборудование",
+    Logins: "Сохранённые аккаунты", Extensions: "Расширения этой сессии",
+    Advanced: "Запуск, кэш и параметры отпечатка",
+  } : {
+    General: "Name, folder and notes", Proxy: "Connection and network check",
+    Device: "Ready-made device configurations", Machine: "Language, display and hardware",
+    Logins: "Saved accounts", Extensions: "Extensions for this session",
+    Advanced: "Startup, cache and fingerprint settings",
+  };
+  const trackSection = () => {
+    const container = sectionsScroll.current;
+    if (!container) return;
+    let current: Tab = "General";
+    const top = container.getBoundingClientRect().top;
+    const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+    for (const id of TABS) {
+      if ((sectionNodes.current[id]?.getBoundingClientRect().top ?? Infinity) <= top + 36 * scale) current = id;
+    }
+    if (container.scrollTop + container.clientHeight >= container.scrollHeight - 2) current = "Advanced";
+    setTab(current);
+  };
+  const navigateTo = (id: Tab, animate = true) => {
+    setCollapsed(previous => ({ ...previous, [id]: false }));
+    setTab(id);
+    requestAnimationFrame(() => {
+      const container = sectionsScroll.current;
+      const section = sectionNodes.current[id];
+      if (!container || !section) return;
+      const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+      container.scrollTo({
+        top: (section.getBoundingClientRect().top - container.getBoundingClientRect().top) / scale + container.scrollTop - 12,
+        behavior: animate && document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
+      });
+    });
+  };
+  useEffect(() => { if (initialTab) navigateTo(initialTab, false); }, [initialTab]);
+  const sectionProps = (id: Tab) => ({
+    id, title: t(TAB_KEYS[id]), description: descriptions[id], collapsed: !!collapsed[id],
+    onToggle: () => setCollapsed(previous => ({ ...previous, [id]: !previous[id] })),
+    sectionRef: (node: HTMLElement | null) => { sectionNodes.current[id] = node; },
+  });
   const [where, setWhere] = useState<"local" | "team">(origin);
   // The world this profile lives in, or will: an existing one keeps its own.
   const target = editing ? editing.origin : where;
@@ -382,11 +451,16 @@ export function ProfileDialog({
   }, [personaId, timezone, languages, overrides, pxCheck?.timezone, editing?.fp_seed]);
 
   useEffect(() => {
-    // `nearest` rather than `center`: it scrolls the list only when the card is
-    // actually out of view, so opening the tab on an already-visible choice
-    // does not jump.
-    selectedCard.current?.scrollIntoView({ block: "nearest" });
-  }, [personas.length, personaId, tab]);
+    // Scroll only the catalogue, never the surrounding sections or dialog.
+    const card = selectedCard.current;
+    const list = card?.closest<HTMLElement>(".personaChoices");
+    if (!card || !list) return;
+    const bounds = list.getBoundingClientRect();
+    const item = card.getBoundingClientRect();
+    const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+    if (item.top < bounds.top) list.scrollTop += (item.top - bounds.top) / scale;
+    else if (item.bottom > bounds.bottom) list.scrollTop += (item.bottom - bounds.bottom) / scale;
+  }, [personas.length, personaId, collapsed.Device]);
 
   const problems = preview?.problems ?? [];
 
@@ -523,28 +597,21 @@ export function ProfileDialog({
 
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true">
+      <div className="modal profileDialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title">
         <div className="modalHead">
-          <h2>{editing ? t("pd.edit") : t("pd.new")}</h2>
+          <div><h2 id="profile-dialog-title">{editing ? t("pd.edit") : t("pd.new")}</h2>
+            <p className="profileDialogIntro">{ru ? "Все параметры сессии в одном месте" : "All session settings in one place"}</p></div>
+          <button type="button" className="ghost profileDialogClose" aria-label={ru ? "Закрыть" : "Close"} onClick={onClose}>×</button>
         </div>
 
-        <div className="tabs" role="tablist">
-          {TABS.map((tb) => (
-            <button
-              key={tb}
-              className="tab"
-              role="tab"
-              aria-selected={tb === tab}
-              onClick={() => setTab(tb)}
-            >
-              {t(TAB_KEYS[tb])}
-            </button>
-          ))}
-        </div>
+        <nav className="profileSectionNav" aria-label={ru ? "Разделы профиля" : "Profile sections"}>
+          {TABS.map(tb => <button key={tb} type="button" aria-current={tb === tab ? "location" : undefined}
+            onClick={() => navigateTo(tb)}>{t(TAB_KEYS[tb])}</button>)}
+        </nav>
 
         <div className="modalBody">
-          <div className={tab === "Device" ? "form fill" : "form"}>
-            {tab === "General" && (
+          <div className="form profileSections" ref={sectionsScroll} onScroll={trackSection}>
+            <ProfileSection {...sectionProps("General")}>
               <>
                 {!editing && canChoose && (
                   <div className="field">
@@ -683,32 +750,9 @@ export function ProfileDialog({
                   </div>
                 </div>
               </>
-            )}
+            </ProfileSection>
 
-            {tab === "Logins" && (
-              <div className="field">
-                <div />
-                <div>
-                  {editing?.id ? (
-                    <Logins profileId={editing.id} />
-                  ) : (
-                    <p className="hint">{t("pd.loginsAfterSave")}</p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {tab === "Extensions" &&
-              (editing?.id ? (
-                <ProfileExtensions profile={editing} />
-              ) : (
-                <div className="field">
-                  <div />
-                  <p className="hint">{t("pd.extAfterSave")}</p>
-                </div>
-              ))}
-
-            {tab === "Proxy" && (
+            <ProfileSection {...sectionProps("Proxy")}>
               <>
                 <div className="field">
                   <label>{t("pd.proxy")}</label>
@@ -903,9 +947,9 @@ export function ProfileDialog({
                   </>
                 )}
               </>
-            )}
+            </ProfileSection>
 
-            {tab === "Device" && (
+            <ProfileSection {...sectionProps("Device")}>
               <>
                 <div className="field grow">
                   <label>{t("pd.machine")}</label>
@@ -936,6 +980,7 @@ export function ProfileDialog({
                         own heading: mixed in by share, a capture sank to the
                         bottom of fourteen others and a tester asked for a list
                         of his own (13.10.2026). */}
+                    <div className="personaChoices" tabIndex={0} aria-label={ru ? "Каталог устройств" : "Device catalogue"}>
                     {[
                       { own: true, title: t("pd.ownMachines") },
                       { own: false, title: t("pd.catalogue") },
@@ -996,6 +1041,7 @@ export function ProfileDialog({
                         </div>
                       );
                     })}
+                    </div>
                     <p className="hint">
                       {machineLocked ? t("pd.machineLockedTeam") : t("pd.machineHint")}
                     </p>
@@ -1043,9 +1089,9 @@ export function ProfileDialog({
                   </div>
                 )}
               </>
-            )}
+            </ProfileSection>
 
-            {tab === "Machine" && (
+            <ProfileSection {...sectionProps("Machine")}>
               <>
                 <p className="hint" style={{ marginTop: 0 }}>{t("pd.msIntro")}</p>
                 <div className="field">
@@ -1241,9 +1287,33 @@ export function ProfileDialog({
                   </div>
                 )}
               </>
-            )}
+            </ProfileSection>
 
-            {tab === "Advanced" && (
+            <ProfileSection {...sectionProps("Logins")}>
+              <div className="field">
+                <div />
+                <div>
+                  {editing?.id ? (
+                    <Logins profileId={editing.id} />
+                  ) : (
+                    <p className="hint">{t("pd.loginsAfterSave")}</p>
+                  )}
+                </div>
+              </div>
+            </ProfileSection>
+
+            <ProfileSection {...sectionProps("Extensions")}>
+              {editing?.id ? (
+                <ProfileExtensions profile={editing} />
+              ) : (
+                <div className="field">
+                  <div />
+                  <p className="hint">{t("pd.extAfterSave")}</p>
+                </div>
+              )}
+            </ProfileSection>
+
+            <ProfileSection {...sectionProps("Advanced")}>
               <>
                 {target === "local" && (cacheDrives.length > 0 || overrides.cache_drive) && (
                   <div className="field">
@@ -1333,7 +1403,7 @@ export function ProfileDialog({
                   </div>
                 </div>
               </>
-            )}
+            </ProfileSection>
           </div>
 
           <aside className="overview">

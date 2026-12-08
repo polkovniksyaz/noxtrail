@@ -116,6 +116,7 @@ export function Select({
   const [search, setSearch] = useState("");
   const [place, setPlace] = useState<{ left: number; top: number; width: number; maxHeight: number; up: boolean } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const anchor = useRef<{ left: number; top: number } | null>(null);
   const popup = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -180,14 +181,16 @@ export function Select({
   useLayoutEffect(() => {
     if (!open || !button.current) return;
     const r = button.current.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom - 8;
-    const above = r.top - 8;
+    anchor.current = { left: r.left, top: r.top };
+    const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+    const below = (window.innerHeight - r.bottom) / scale - 8;
+    const above = r.top / scale - 8;
     const want = Math.min(320, shown.length * 30 + (searchable ? 48 : 10));
     const up = below < want && above > below;
     setPlace({
-      left: r.left,
-      top: up ? r.top - 4 : r.bottom + 4,
-      width: r.width,
+      left: r.left / scale,
+      top: up ? r.top / scale - 4 : r.bottom / scale + 4,
+      width: r.width / scale,
       maxHeight: Math.max(120, Math.min(320, up ? above : below)),
       up,
     });
@@ -203,6 +206,11 @@ export function Select({
     };
     const scrolled = (e: Event) => {
       if (popup.current && e.target instanceof Node && popup.current.contains(e.target)) return;
+      // Focus or navigation may have scrolled the button before opening us,
+      // with its scroll event delivered afterwards. Keep the menu if its
+      // anchor is still exactly where we placed it; close when it moves.
+      const r = button.current?.getBoundingClientRect();
+      if (r && anchor.current && Math.abs(r.left - anchor.current.left) < 0.5 && Math.abs(r.top - anchor.current.top) < 0.5) return;
       setOpen(false);
     };
     const resized = () => setOpen(false);
