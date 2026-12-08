@@ -5,6 +5,22 @@ signatures with Noxtrail's embedded public key. It never replaces Noxtrail with 
 The matching private key is kept outside the repository. Do not commit it, put it
 inside an installer, or embed a GitHub access token in the application.
 
+The updater signature is separate from Windows Authenticode. Unless the executable
+and installer are signed with a trusted Windows code-signing identity, Windows can
+display an unknown publisher / SmartScreen warning. A minisign `.sig` does not
+establish Windows publisher trust. Even a trusted Authenticode signature does not
+guarantee immediate SmartScreen reputation for a new application.
+
+The NSIS installer supports both per-user and all-user installation and requests
+administrator privileges. Keep the directory page available: a user-selected path
+on another drive must be preserved. Installer hooks test write access before
+replacing files, close only the target desktop through Restart Manager, and refuse
+to overwrite a busy agent. Run the isolated Windows checks with:
+
+```powershell
+python tools/release/test-installer-hooks.py --work-root path/to/isolated-tests
+```
+
 1. Change the workspace and desktop package versions together and update the lockfiles.
 2. Build and verify the Windows installer with isolated test data.
 3. Set `NOXTRAIL_UPDATER_KEY` to the private signing-key path. Set

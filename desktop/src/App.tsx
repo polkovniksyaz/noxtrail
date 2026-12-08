@@ -1510,6 +1510,7 @@ export function App() {
             them looking for a profile list that was never theirs. */}
         {view === "proxies" && (
           <Proxies
+            onProxiesDeleted={() => refreshProfiles()}
             profiles={profiles}
             local={local}
             myEmail={me?.email ?? null}

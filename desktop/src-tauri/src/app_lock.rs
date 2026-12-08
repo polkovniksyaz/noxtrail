@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn only_unlock_and_status_are_public() {
         assert!(allowed_while_locked("app_unlock"));
-        for command in ["shell_state", "app_password_set", "open_browser_link", "browser_link_profiles", "profiles", ""] { assert!(!allowed_while_locked(command)); }
+        for command in ["shell_state", "app_password_set", "open_browser_link", "browser_link_profiles", "profiles", "delete_proxy", "save_proxy_export", ""] { assert!(!allowed_while_locked(command)); }
     }
     #[test]
     fn repeated_failures_have_a_cooldown() {

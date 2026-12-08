@@ -1322,6 +1322,7 @@ export const api = {
     cmd<{ id: string }>("save_proxy", { proxy, origin: origin ?? null }),
   deleteProxy: (id: string, origin?: Origin): Promise<unknown> =>
     cmd("delete_proxy", { id, origin: origin ?? null }),
+  saveProxyExport: (text: string): Promise<string> => cmd("save_proxy_export", { text }),
   checkProxy: (url: string, checkerUrl?: string | null, proxyId?: string | null, origin?: Origin): Promise<{
     ok: boolean; error?: string; ip?: string; country?: string;
     city?: string; timezone?: string; org?: string; ms?: number;

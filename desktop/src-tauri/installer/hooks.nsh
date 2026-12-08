@@ -1,44 +1,121 @@
 ; SPDX-License-Identifier: AGPL-3.0-or-later
 ; Copyright 2026 Bogdan Shapovalov and the Fury authors
+; Copyright 2026 polkovniksyaz
 ;
-; Close what is running before writing over it.
-;
-; Windows will not let anybody overwrite a running executable, and an installer
-; that tries gets this, mid-progress-bar, with Abort / Retry / Ignore:
-;
-;   Error opening file for writing:
-;   C:\Users\<user>\AppData\Local\Noxtrail\noxtrail-agent.exe
-;
-; Met on 16.08.2026 installing over a Fury that was open. Tauri's own template
-; already closes the main application -- noxtrail-desktop.exe -- and it is the
-; SIDECAR that stops it: noxtrail-agent.exe is spawned by the shell, outlives the
-; window by design, and nothing in the generated script knows it exists.
-;
-; None of the three buttons is a good answer for the person seeing it. Abort
-; leaves a half-installed application. Ignore leaves the OLD agent beside the
-; new shell, which is the worst outcome and the one that looks like it worked.
-; Retry works only if they know to go and kill a process they never started.
-;
-; taskkill rather than a plugin, because it ships with Windows and this needs no
-; download. /F because the agent holds a named pipe and will not close politely
-; on a signal it never receives; nothing it holds needs flushing -- the vault is
-; a database that commits per write, and the profiles it manages are separate
-; processes that survive it.
-;
-; Failure is deliberately not checked. taskkill returns non-zero when there is
-; no such process, which is the ordinary case: most installs are onto a machine
-; where Fury is not running. An error there would turn the common path into a
-; scary dialog, which is exactly what this file exists to remove.
+; Check the chosen destination before replacing files. Never taskkill by image
+; name: another installation and its profile relays may be running.
+
+LangString NoxtrailDirectoryDenied 1033 "Cannot write to the selected folder:$\r$\n$INSTDIR$\r$\n$\r$\nCheck its permissions and run the installer as administrator if required. The selected path is unchanged. Application files have not been replaced."
+LangString NoxtrailDirectoryDenied 1049 "Нет доступа для записи в выбранную папку:$\r$\n$INSTDIR$\r$\n$\r$\nПроверьте права доступа. При необходимости запустите установщик от имени администратора. Выбранный путь не изменён. Файлы приложения ещё не заменялись."
+LangString NoxtrailFileBusy 1033 "A Noxtrail file is still in use or cannot be replaced:$\r$\n$0$\r$\n$\r$\nClose Noxtrail, its browser profiles and MCP clients, then retry. Application files have not been replaced."
+LangString NoxtrailFileBusy 1049 "Файл Noxtrail всё ещё занят или недоступен для замены:$\r$\n$0$\r$\n$\r$\nЗакройте Noxtrail, его браузерные профили и MCP-клиенты, затем повторите установку. Файлы приложения ещё не заменялись."
+
+!macro NoxtrailFunctions PREFIX
+Function ${PREFIX}NoxtrailDirectoryWritable
+  ClearErrors
+  CreateDirectory "$INSTDIR"
+  IfErrors directory_denied
+  ; Creates a unique empty probe without truncating an existing user file.
+  GetTempFileName $0 "$INSTDIR"
+  IfErrors directory_denied
+  ClearErrors
+  Delete "$0"
+  IfErrors directory_denied
+  Return
+  directory_denied:
+    DetailPrint "Selected folder is not writable: $INSTDIR"
+    MessageBox MB_OK|MB_ICONSTOP "$(NoxtrailDirectoryDenied)" /SD IDOK
+    SetErrorLevel 10
+    Abort
+FunctionEnd
+
+Function ${PREFIX}NoxtrailCloseDesktop
+  !insertmacro RestartManager_StartSession $R0
+  ${If} $R0 != ""
+    !insertmacro RestartManager_RegisterFile $R0 "$INSTDIR\noxtrail-desktop.exe"
+    ${If} $0 = 0
+      System::Call 'RSTRTMGR::RmGetList(p R0, *i .r1, *i .r2, p 0, *i .r3) i .r0'
+      ${If} $0 = 234
+        ; Ask only this installation to close; never use RmForceShutdown.
+        System::Call 'RSTRTMGR::RmShutdown(p R0, i 0, p 0) i .r0'
+      ${EndIf}
+    ${EndIf}
+    !insertmacro RestartManager_EndSession $R0
+  ${EndIf}
+FunctionEnd
+
+; Stack input: existing binary path. OPEN_EXISTING + GENERIC_WRITE checks access
+; without changing bytes. Wait for closing processes/scanners to release files.
+Function ${PREFIX}NoxtrailFileReplaceable
+  Pop $0
+  IfFileExists "$0" 0 replaceable
+  StrCpy $7 0
+  check_file:
+    System::Call 'kernel32::CreateFileW(w r0, i 0x40000000, i 7, p 0, i 3, i 0x80, p 0) p.r5 ?e'
+    Pop $6
+    ${If} $5 P<> -1
+      System::Call 'kernel32::CloseHandle(p r5)'
+      Goto replaceable
+    ${EndIf}
+    ${If} $6 = 2
+      Goto replaceable
+    ${EndIf}
+    ${If} $6 = 5
+      MessageBox MB_OK|MB_ICONSTOP "$(NoxtrailDirectoryDenied)" /SD IDOK
+      SetErrorLevel 10
+      Abort
+    ${EndIf}
+    IntOp $7 $7 + 1
+    ${If} $7 < 40
+      Sleep 250
+      Goto check_file
+    ${EndIf}
+    DetailPrint "File is not ready for replacement: $0 (Windows error $6)"
+    MessageBox MB_OK|MB_ICONSTOP "$(NoxtrailFileBusy)" /SD IDOK
+    SetErrorLevel 11
+    Abort
+  replaceable:
+FunctionEnd
+!macroend
+
+!insertmacro NoxtrailFunctions ""
+!insertmacro NoxtrailFunctions "un."
+
+!macro NoxtrailCheckFiles PREFIX
+  Call ${PREFIX}NoxtrailCloseDesktop
+  Push "$INSTDIR\noxtrail-desktop.exe"
+  Call ${PREFIX}NoxtrailFileReplaceable
+  Push "$INSTDIR\noxtrail-agent.exe"
+  Call ${PREFIX}NoxtrailFileReplaceable
+!macroend
 
 !macro NSIS_HOOK_PREINSTALL
-  DetailPrint "Closing Noxtrail if it is running..."
-  nsExec::Exec 'taskkill /F /IM noxtrail-agent.exe'
-  Pop $0
-  nsExec::Exec 'taskkill /F /IM noxtrail-desktop.exe'
-  Pop $0
-  ; The kill returns as soon as the request is made, not when the handles are
-  ; released. Writing immediately still loses the race often enough to matter.
-  Sleep 1200
+  ; MultiUser initialization may reset /D before the directory page. Preserve
+  ; an explicit destination for unattended installs, including paths with spaces.
+  !ifdef INSTALLMODE
+    !if "${INSTALLMODE}" == "both"
+      ${If} $UpdateMode = 1
+        ReadRegStr $R8 HKCU "${UNINSTKEY}" "InstallLocation"
+        ReadRegStr $R9 HKLM "${UNINSTKEY}" "InstallLocation"
+        ${If} $R8 != ""
+        ${AndIf} $R9 == ""
+          ; Migrate the original per-user installer, which had no CurrentUser flag.
+          Call MultiUser.InstallMode.CurrentUser
+        ${EndIf}
+      ${EndIf}
+    !endif
+  !endif
+  ClearErrors
+  ; NSIS removes its /D option from $CMDLINE, so read the original OS command line.
+  System::Call 'kernel32::GetCommandLineW() w.r8'
+  ${GetOptions} $8 "/D=" $R9
+  ${IfNot} ${Errors}
+  ${AndIf} $R9 != ""
+    StrCpy $INSTDIR $R9
+    SetOutPath "$INSTDIR"
+  ${EndIf}
+  Call NoxtrailDirectoryWritable
+  !insertmacro NoxtrailCheckFiles ""
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -47,18 +124,11 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro NoxtrailCheckFiles "un."
   ${If} $UpdateMode <> 1
     nsExec::Exec '"$INSTDIR\noxtrail-desktop.exe" --unregister-browser'
     Pop $0
   ${EndIf}
-  ; Same reason, and more pressing: an uninstaller that cannot delete the agent
-  ; leaves the directory behind and reports success.
-  DetailPrint "Closing Noxtrail if it is running..."
-  nsExec::Exec 'taskkill /F /IM noxtrail-agent.exe'
-  Pop $0
-  nsExec::Exec 'taskkill /F /IM noxtrail-desktop.exe'
-  Pop $0
-  Sleep 1200
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL

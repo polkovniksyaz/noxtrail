@@ -244,6 +244,7 @@ fn main() {
             commands::diagnose_proxy,
             commands::rotate_proxy,
             commands::delete_proxy,
+            commands::save_proxy_export,
             commands::save_profile,
             commands::create_profiles,
             commands::templates,

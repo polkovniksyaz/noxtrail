@@ -3166,6 +3166,50 @@ pub async fn delete_proxy(
         .await
 }
 
+/// Save an explicitly requested plaintext proxy export without overwriting files.
+#[tauri::command]
+pub fn save_proxy_export(text: String) -> R<String> {
+    if text.len() > 40 * 1024 * 1024 { return Err(ApiErr::local("Proxy export is too large")); }
+    let data: serde_json::Value = serde_json::from_str(&text).map_err(|_| ApiErr::local("Invalid proxy export"))?;
+    if data["format"] != "noxtrail-proxies" || data["version"] != 1 || !data["proxies"].is_array() {
+        return Err(ApiErr::local("Invalid Noxtrail proxy export"));
+    }
+    let directory = if std::env::var_os("NOXTRAIL_HOME").is_some_and(|home| !home.is_empty()) {
+        noxtrail_platform::dirs::data_dir().join("exports")
+    } else {
+        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))
+            .ok_or_else(|| ApiErr::local("No home directory"))?;
+        std::path::PathBuf::from(home).join("Downloads")
+    };
+    std::fs::create_dir_all(&directory).map_err(|e| ApiErr::local(e.to_string()))?;
+    let path = directory.join(format!("noxtrail-proxies-{}.json", uuid::Uuid::now_v7()));
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&path)
+        .map_err(|e| ApiErr::local(e.to_string()))?;
+    std::io::Write::write_all(&mut file, text.as_bytes()).map_err(|e| ApiErr::local(e.to_string()))?;
+    Ok(path.display().to_string())
+}
+
+#[cfg(test)]
+mod proxy_export_tests {
+    #[test]
+    #[ignore = "requires NOXTRAIL_HOME named noxtrail-export-test-*"]
+    fn exports_use_isolated_home_unique_names_and_validate_format() {
+        let home = std::path::PathBuf::from(std::env::var_os("NOXTRAIL_HOME").expect("isolated test home"));
+        assert!(home.file_name().unwrap().to_string_lossy().starts_with("noxtrail-export-test-"));
+        assert!(super::save_proxy_export("not json".into()).is_err());
+        assert!(super::save_proxy_export(r#"{"format":"other","version":1,"proxies":[]}"#.into()).is_err());
+        let text = serde_json::json!({"format":"noxtrail-proxies","version":1,"proxies":[{"name":"Sample","host":"proxy.example.test","password":"fixture-secret"}]}).to_string();
+        let first = std::path::PathBuf::from(super::save_proxy_export(text.clone()).unwrap());
+        let second = std::path::PathBuf::from(super::save_proxy_export(text.clone()).unwrap());
+        assert_ne!(first, second);
+        for path in [first, second] {
+            assert!(path.starts_with(home.join("exports")));
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+}
+
 /// The proxy a profile form names, in either shape the form has ever sent.
 fn proxy_id_of(profile: &serde_json::Value) -> Option<&str> {
     let flat = profile.get("proxy_id").and_then(|v| v.as_str());

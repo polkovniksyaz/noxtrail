@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright 2026 Bogdan Shapovalov and the Fury authors
 
-import { useState } from "react";
-import { api } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { api, type Origin } from "../api";
 import { dictionary, useI18n } from "../i18n";
+import { readProxyExport } from "../proxyBulk";
 
 type Result = Awaited<ReturnType<typeof api.importProxies>>;
 
@@ -22,11 +23,15 @@ type Result = Awaited<ReturnType<typeof api.importProxies>>;
 export function ProxyPaste({
   onClose,
   onSaved,
+  origin,
 }: {
   onClose: () => void;
   onSaved: () => void;
+  origin?: Origin;
 }) {
-  const { t, say } = useI18n();
+  const { t, say, resolved } = useI18n();
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const dict = dictionary();
   const [text, setText] = useState("");
   const [prefix, setPrefix] = useState("");
@@ -34,13 +39,16 @@ export function ProxyPaste({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
-  const lines = text.split("\n").filter((l) => {
+  let imported: ReturnType<typeof readProxyExport> = null;
+  let importError: string | null = null;
+  try { imported = readProxyExport(text); } catch (e) { importError = say(e); }
+  const lines = imported?.length ?? text.split("\n").filter((l) => {
     const s = l.trim();
     return s !== "" && !s.startsWith("#") && !s.startsWith("//");
   }).length;
 
   return (
-    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim" onMouseDown={(e) => !busy && e.target === e.currentTarget && onClose()}>
       <div className="modal" style={{ height: "auto", maxHeight: "88vh" }} role="dialog" aria-modal="true">
         <div className="modalHead">
           <h2>{t("pp.title")}</h2>
@@ -52,8 +60,19 @@ export function ProxyPaste({
               <div className="field">
                 <label htmlFor="pp-text">{t("pp.list")}</label>
                 <div>
+                  <label className="proxyImportFile">
+                    {resolved === "ru" ? "Открыть экспорт Noxtrail (.json)" : "Open a Noxtrail export (.json)"}
+                    <input type="file" accept=".json,application/json" disabled={busy} onChange={async event => {
+                      const file = event.currentTarget.files?.[0]; if (!file) return;
+                      try {
+                        if (file.size > 40 * 1024 * 1024) throw new Error(resolved === "ru" ? "Файл больше 40 МБ." : "File is larger than 40 MB.");
+                        setText(await file.text()); setError(null);
+                      } catch (e) { setError(say(e)); }
+                    }} />
+                  </label>
                   <textarea
                     id="pp-text"
+                    disabled={busy}
                     value={text}
                     autoFocus
                     spellCheck={false}
@@ -63,6 +82,7 @@ export function ProxyPaste({
                     onChange={(e) => setText(e.target.value)}
                   />
                   <p className="hint">{t("pp.formats")}</p>
+                  <p className="hint">{resolved === "ru" ? "Также можно вставить JSON из массового копирования: настройки и названия сохранятся, будут созданы новые записи." : "You can also paste JSON copied from bulk actions: settings and names are preserved; new entries are created."}</p>
                 </div>
               </div>
 
@@ -104,7 +124,7 @@ export function ProxyPaste({
                         <td className="mono">
                           {s.host}:{s.port}
                         </td>
-                        <td className="muted small">{t(`pp.shape.${s.shape}` as never)}</td>
+                        <td className="muted small">{s.shape === "NoxtrailJson" ? "Noxtrail JSON" : t(`pp.shape.${s.shape}` as never)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -132,7 +152,7 @@ export function ProxyPaste({
             </>
           )}
 
-          {error && <p className="error">{error}</p>}
+          {(error || importError) && <p className="error">{error || importError}</p>}
         </div>
 
         <div className="modalFoot">
@@ -149,15 +169,25 @@ export function ProxyPaste({
             </button>
           ) : (
             <>
-              <button onClick={onClose}>{t("ui.cancel")}</button>
+              <button disabled={busy} onClick={onClose}>{t("ui.cancel")}</button>
               <button
                 className="primary"
-                disabled={busy || lines === 0}
+                disabled={busy || lines === 0 || importError !== null}
                 onClick={async () => {
                   setBusy(true);
                   setError(null);
                   try {
-                    setResult(await api.importProxies(text, prefix.trim()));
+                    if (imported !== null) {
+                      const next: Result = { saved: [], rejected: [] };
+                      for (const [index, proxy] of imported.entries()) {
+                        if (!mounted.current) return;
+                        try {
+                          const saved = await api.saveProxy(proxy, origin);
+                          next.saved.push({ id: saved.id, line: index + 1, host: proxy.host, port: proxy.port, shape: "NoxtrailJson" });
+                        } catch (e) { next.rejected.push({ line: index + 1, error: say(e) }); }
+                      }
+                      setResult(next);
+                    } else { setResult(await api.importProxies(text, prefix.trim(), origin)); }
                   } catch (e) {
                     setError(say(e));
                   } finally {

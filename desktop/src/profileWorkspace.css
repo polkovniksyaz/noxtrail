@@ -875,3 +875,13 @@ button.profileRun:not(:disabled) svg[data-icon="play"], button.profileRun svg[da
   .profileDialog .profileSections { flex: 1; min-height: 0; }
   .profileDialog .overview { max-height: 140px; border-left: 0; border-top: 1px solid var(--line); flex-shrink: 0; }
 }
+
+/* Proxy selection stays visible while scrolling a long collection. */
+.proxyBulkBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 16px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, var(--bg)); }
+.proxyBulkBar strong { margin-right: 6px; font-size: 13px; }
+.proxyDeleteAll { color: var(--danger, #ef6b73); }
+.proxyBulkNote { overflow-wrap: anywhere; }
+.proxyGrid .proxySelect { width: 36px; padding-inline: 10px; }
+.proxyGrid tr[data-selected="true"] td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.proxyImportFile { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.proxyImportFile input { max-width: 240px; font-size: 12px; }

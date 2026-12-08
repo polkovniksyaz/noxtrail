@@ -182,7 +182,9 @@ mod tests {
         let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(config["plugins"]["updater"]["endpoints"],
             json!(["https://github.com/polkovniksyaz/noxtrail/releases/latest/download/latest.json"]));
-        for current in [env!("CARGO_PKG_VERSION"), "0.0.9", "9.0.0"] {
+        let mut clients = vec![env!("CARGO_PKG_VERSION"), "0.0.9", "9.0.0"];
+        if env!("CARGO_PKG_VERSION") != "0.1.0" { clients.push("0.1.0"); }
+        for current in clients {
             let mut context = mock_context(noop_assets());
             context.package_info_mut().version = current.parse().unwrap();
             context.config_mut().plugins.0.insert("updater".into(), config["plugins"]["updater"].clone());
@@ -191,7 +193,7 @@ mod tests {
                 .executable_path("test/noxtrail-desktop.exe")
                 .timeout(std::time::Duration::from_secs(120)).build().unwrap();
             let update = updater.check().await.expect("anonymous production feed must be reachable");
-            if current == "0.0.9" {
+            if current == "0.0.9" || (current == "0.1.0" && current != env!("CARGO_PKG_VERSION")) {
                 let update = update.expect("older client must receive an update");
                 assert!(own_release(update.download_url.as_str()), "installer must come from our repository");
                 assert_eq!(update.version, env!("CARGO_PKG_VERSION"));
@@ -220,7 +222,10 @@ mod tests {
             let base = format!("http://{}", listener.local_addr().unwrap());
             let mut manifest = original.clone();
             manifest["platforms"]["windows-x86_64"]["url"] = json!(format!("{base}/installer"));
-            if bad_version { manifest["version"] = json!("0.1.1"); }
+            if bad_version {
+                let (prefix, patch) = version.rsplit_once('.').unwrap();
+                manifest["version"] = json!(format!("{prefix}.{}", patch.parse::<u64>().unwrap() + 1));
+            }
             let mut bytes = artifact.clone();
             if bad_bytes { bytes[0] ^= 1; }
             let requests = if current == "0.0.9" { 2 } else { 1 };
