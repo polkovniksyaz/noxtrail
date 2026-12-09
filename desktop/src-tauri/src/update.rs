@@ -56,12 +56,15 @@ impl Drop for InstallationBarrier {
 /// ensure_running here would reject our own barrier and prevent every installation.
 pub(crate) async fn with_stopped_idle_agent<F>(
     endpoint: &noxtrail_platform::Endpoint,
+    agent_file: Option<&std::path::Path>,
+    allow_elevation: bool,
     install: F,
 ) -> Result<(), ApiErr>
 where
     F: FnOnce() -> Result<(), ApiErr>,
 {
     let _barrier = InstallationBarrier::enter()?;
+    let _startup = crate::agent::startup_barrier().await;
     require_existing_idle(endpoint).await?;
     if let Err(original) = crate::agent::call_at::<serde_json::Value>(
         endpoint,
@@ -89,7 +92,10 @@ where
                     std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
                 ) =>
             {
-                return install()
+                if let Some(path) = agent_file {
+                    wait_for_agent_file(path, allow_elevation).await?;
+                }
+                return install();
             }
             Err(e) => return Err(error(format!("Cannot confirm local agent shutdown: {e}"))),
         }
@@ -97,6 +103,56 @@ where
     Err(error(
         "The local agent did not stop; installation was cancelled",
     ))
+}
+
+const FILE_BUSY: &str = "A Noxtrail file is still in use. Close other Noxtrail copies and MCP clients, then retry. The installer has not been started.";
+const FILE_UNAVAILABLE: &str = "A Noxtrail file cannot be replaced. Check the installation folder permissions and retry. The installer has not been started.";
+
+/// Match the NSIS write-access probe without creating, truncating or writing.
+/// The running desktop owns its own EXE, so only the stopped agent is checked
+/// here; NSIS repeats checks for both files once the desktop has exited.
+#[cfg(windows)]
+fn probe_agent_file(path: &std::path::Path, allow_elevation: bool) -> std::io::Result<()> {
+    use std::os::windows::fs::OpenOptionsExt;
+    let metadata = std::fs::metadata(path)?;
+    if !metadata.is_file() || metadata.permissions().readonly() {
+        return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+    }
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .share_mode(7)
+        .open(path)
+    {
+        Ok(file) => {
+            drop(file);
+            Ok(())
+        }
+        // An all-users installation may require UAC to obtain write permission.
+        // Do not mistake that for a sharing violation or bypass the NSIS check.
+        Err(e) if e.raw_os_error() == Some(5) && allow_elevation => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(not(windows))]
+fn probe_agent_file(_path: &std::path::Path, _allow_elevation: bool) -> std::io::Result<()> {
+    Ok(())
+}
+
+async fn wait_for_agent_file(path: &std::path::Path, allow_elevation: bool) -> Result<(), ApiErr> {
+    for attempt in 0..50 {
+        match probe_agent_file(path, allow_elevation) {
+            Ok(()) => return Ok(()),
+            Err(e) if matches!(e.raw_os_error(), Some(32 | 33)) => {
+                if attempt == 49 {
+                    return Err(ApiErr::coded("update_files_busy", FILE_BUSY));
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+            Err(_) => return Err(ApiErr::coded("update_files_unavailable", FILE_UNAVAILABLE)),
+        }
+    }
+    unreachable!()
 }
 fn idle(status: &serde_json::Value) -> bool {
     status["running"]
@@ -151,7 +207,39 @@ mod tests {
             "race",
             "cancelled",
             "still_running",
+            "startup_in_flight",
+            "locked_file",
         ] {
+            #[cfg(not(windows))]
+            if case == "locked_file" {
+                continue;
+            }
+            let fixture = tempfile::tempdir().unwrap();
+            let agent_file = fixture.path().join("noxtrail-agent.exe");
+            std::fs::write(&agent_file, b"unchanged fixture bytes").unwrap();
+            #[cfg(windows)]
+            let _file_lock = if case == "locked_file" {
+                use std::os::windows::fs::OpenOptionsExt;
+                Some(
+                    std::fs::OpenOptions::new()
+                        .read(true)
+                        .share_mode(0)
+                        .open(&agent_file)
+                        .unwrap(),
+                )
+            } else {
+                None
+            };
+            let startup_finished = Arc::new(AtomicBool::new(case != "startup_in_flight"));
+            if case == "startup_in_flight" {
+                let guard = crate::agent::startup_barrier().await;
+                let finished = startup_finished.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    finished.store(true, Ordering::SeqCst);
+                    drop(guard);
+                });
+            }
             let endpoint = noxtrail_platform::ipc::endpoint(&format!(
                 "update-regression-{}",
                 uuid::Uuid::now_v7()
@@ -170,7 +258,10 @@ mod tests {
                 _ => {}
             }
             let mut replies = vec![("status", json!({"id":1,"ok":status}))];
-            if matches!(case, "idle" | "cancelled" | "still_running") {
+            if matches!(
+                case,
+                "idle" | "cancelled" | "still_running" | "startup_in_flight" | "locked_file"
+            ) {
                 replies.push(("agent.shutdown", json!({"id":1,"ok":{"stopping":true}})));
             }
             if case == "race" {
@@ -189,6 +280,10 @@ mod tests {
                     let mut line = String::new();
                     BufReader::new(read).read_line(&mut line).await.unwrap();
                     let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+                    assert!(
+                        startup_finished.load(Ordering::SeqCst),
+                        "shutdown must wait for an earlier startup"
+                    );
                     assert_eq!(request["method"], expected);
                     server_calls.lock().unwrap().push(expected);
                     let mut bytes = serde_json::to_vec(&response).unwrap();
@@ -211,18 +306,23 @@ mod tests {
             let reached = AtomicBool::new(false);
             let result = tokio::time::timeout(
                 std::time::Duration::from_secs(8),
-                with_stopped_idle_agent(&endpoint, || {
-                    assert!(
-                        installing(),
-                        "new starts must remain blocked until the OS installer launches"
-                    );
-                    reached.store(true, Ordering::SeqCst);
-                    if case == "cancelled" {
-                        Err(error("fixture UAC cancellation"))
-                    } else {
-                        Ok(())
-                    }
-                }),
+                with_stopped_idle_agent(
+                    &endpoint,
+                    (case == "locked_file").then_some(agent_file.as_path()),
+                    false,
+                    || {
+                        assert!(
+                            installing(),
+                            "new starts must remain blocked until the OS installer launches"
+                        );
+                        reached.store(true, Ordering::SeqCst);
+                        if case == "cancelled" {
+                            Err(error("fixture UAC cancellation"))
+                        } else {
+                            Ok(())
+                        }
+                    },
+                ),
             )
             .await
             .expect("installation transition timed out");
@@ -236,11 +336,15 @@ mod tests {
             );
             assert_eq!(
                 reached.load(Ordering::SeqCst),
-                matches!(case, "idle" | "cancelled"),
+                matches!(case, "idle" | "cancelled" | "startup_in_flight"),
                 "{case}"
             );
             match case {
-                "idle" => assert!(result.is_ok()),
+                "idle" | "startup_in_flight" => assert!(result.is_ok()),
+                "locked_file" => assert_eq!(
+                    result.unwrap_err().code.as_deref(),
+                    Some("update_files_busy")
+                ),
                 "cancelled" => assert!(result.unwrap_err().message.contains("UAC cancellation")),
                 "still_running" => assert!(result.unwrap_err().message.contains("did not stop")),
                 _ => assert_eq!(result.unwrap_err().code.as_deref(), Some("profiles_open")),
@@ -252,7 +356,68 @@ mod tests {
                     "busy sessions must not be shut down"
                 );
             }
+            #[cfg(windows)]
+            drop(_file_lock);
+            assert_eq!(
+                std::fs::read(&agent_file).unwrap(),
+                b"unchanged fixture bytes"
+            );
         }
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn update_file_probe_detects_a_real_suspended_executable() {
+        use std::os::windows::process::CommandExt;
+        struct FixtureProcess(std::process::Child);
+        impl Drop for FixtureProcess {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let binary = temp.path().join("fixture-agent.exe");
+        let system = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        std::fs::copy(system.join("System32/cmd.exe"), &binary).unwrap();
+        let before = std::fs::read(&binary).unwrap();
+        // Test-only private process. Its main thread never runs and it cannot
+        // open browser/user data. The RAII guard always kills only this child.
+        let mut child = FixtureProcess(
+            std::process::Command::new(&binary)
+                .args(["/c", "exit", "0"])
+                .creation_flags(0x0800_0004)
+                .spawn()
+                .unwrap(),
+        );
+        assert!(child.0.try_wait().unwrap().is_none());
+        for allow_elevation in [false, true] {
+            let e = probe_agent_file(&binary, allow_elevation).unwrap_err();
+            assert!(matches!(e.raw_os_error(), Some(32 | 33)), "{e}");
+        }
+        drop(child);
+        wait_for_agent_file(&binary, false).await.unwrap();
+        assert_eq!(std::fs::read(&binary).unwrap(), before);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn update_file_probe_does_not_create_or_modify_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let binary = temp.path().join("agent.exe");
+        let e = wait_for_agent_file(&binary, true).await.unwrap_err();
+        assert_eq!(e.code.as_deref(), Some("update_files_unavailable"));
+        assert!(!binary.exists());
+        std::fs::write(&binary, b"original").unwrap();
+        wait_for_agent_file(&binary, false).await.unwrap();
+        let mut permissions = std::fs::metadata(&binary).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&binary, permissions.clone()).unwrap();
+        let e = wait_for_agent_file(&binary, true).await.unwrap_err();
+        assert_eq!(e.code.as_deref(), Some("update_files_unavailable"));
+        permissions.set_readonly(false);
+        std::fs::set_permissions(&binary, permissions).unwrap();
+        assert_eq!(std::fs::read(&binary).unwrap(), b"original");
     }
 
     #[test]

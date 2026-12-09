@@ -10,13 +10,23 @@ import { Select } from "./Select";
 import { Icon } from "./Icon";
 
 const changed = "noxtrail-update-center";
-const activeStages = ["checking", "downloading", "verifying", "installing"];
+const activeStages = ["checking", "downloading", "verifying", "preparing", "installing"];
 const channels: Record<UpdateChannel, string> = { stable: "Stable", beta: "Public Beta", dev: "Developer Beta" };
 
 /** Only the workspace instance runs automation. Settings share native state. */
 export function UpdateCenter({ shell, settings = false }: { shell: Shell; settings?: boolean }) {
   const { resolved, say } = useI18n(); const ru = resolved === "ru";
   const text = (r: string, e: string) => ru ? r : e;
+  const explain = (value: unknown) => {
+    const code = typeof value === "object" && value !== null && "code" in value ? value.code : null;
+    if (code === "update_files_busy" || value === "A Noxtrail file is still in use. Close other Noxtrail copies and MCP clients, then retry. The installer has not been started.") {
+      return text("Windows ещё удерживает файл Noxtrail. Закройте другие копии приложения и MCP-клиенты, затем повторите попытку. Установщик не запускался.", "Windows is still holding a Noxtrail file. Close other app copies and MCP clients, then retry. The installer has not been started.");
+    }
+    if (code === "update_files_unavailable" || value === "A Noxtrail file cannot be replaced. Check the installation folder permissions and retry. The installer has not been started.") {
+      return text("Файл Noxtrail недоступен для замены. Проверьте права на папку установки и повторите попытку. Установщик не запускался.", "A Noxtrail file cannot be replaced. Check the installation folder permissions and retry. The installer has not been started.");
+    }
+    return say(value);
+  };
   const { ask, dialog } = useAsk();
   const [state, setState] = useState<UpdateState | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
@@ -27,7 +37,7 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
   const action = async (name: string, version?: string, confirmed = false) => {
     setBusy(true); setError(null); working.current = true;
     try { publish(await api.updateAction(name, version, confirmed)); }
-    catch (e) { setError(typeof e === "object" && e !== null && "code" in e && e.code === "profiles_open" ? null : say(e)); try { publish(await api.updateCenter()); } catch { /* Installer may have closed the shell. */ } }
+    catch (e) { setError(typeof e === "object" && e !== null && "code" in e && e.code === "profiles_open" ? null : explain(e)); try { publish(await api.updateCenter()); } catch { /* Installer may have closed the shell. */ } }
     finally { if (mounted.current) setBusy(false); working.current = false; }
   };
   const preferences = async (patch: Partial<UpdatePreferences>, consent = false) => {
@@ -77,6 +87,7 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
     preview: text("Тестовый режим — установка отключена", "Preview mode — installation disabled"),
     checking: text("Проверка обновлений…", "Checking for updates…"), available: text("Доступно обновление", "Update available"), downloading: text("Загрузка обновления", "Downloading update"),
     verifying: text("Проверка подписи", "Verifying signature"), ready: text("Готово к установке", "Ready to install"), waiting_profiles: text("Ожидание закрытия профилей", "Waiting for profiles to close"),
+    preparing: text("Подготовка к установке…", "Preparing installation…"),
     installing: text("Установка обновления", "Installing update"), waiting_stable: text("Ожидание стабильного обновления", "Waiting for a stable update"), error: text("Ошибка обновления", "Update error"),
   };
   const date = (value: string | number | null) => value == null ? text("Ещё не проверяли", "Not checked yet") : new Date(typeof value === "number" ? value * 1000 : value).toLocaleString(ru ? "ru-RU" : "en-US");
@@ -105,7 +116,7 @@ export function UpdateCenter({ shell, settings = false }: { shell: Shell; settin
       {state.stage === "waiting_stable" && <p className="hint">{text("Предварительная сборка сохранена. Мы предложим стабильную версию, когда она будет новее установленной.", "Your preview build is retained. A stable version will be offered when it is newer than the installed build.")}</p>}
       {release && <details className="updateRelease" open><summary>{release.rollback ? text("Выбрана версия для отката", "Rollback version selected") : text("Доступная версия", "Available version")} · {release.version}</summary>{details}</details>}
       {["downloading", "verifying"].includes(state.stage) && <DownloadProgress received={state.received} total={state.total} mbps={state.mbps} eta={state.eta_seconds} stage={state.stage} />}
-      {(error || state.error) && <p className="error" role="alert">{error ?? state.error}</p>}
+      {(error || state.error) && <p className="error" role="alert">{error ?? explain(state.error)}</p>}
       {state.installation_paused && !previewBlocked && <p className="hint">{text("Автоустановка этой версии приостановлена. Для повтора нажмите «Обновить сейчас».", "Automatic installation of this version is paused. Choose Update now to retry.")}</p>}
       {state.download_paused && <p className="hint">{text("Загрузка приостановлена. Для повтора нажмите «Загрузить обновление».", "Download is paused. Choose Download update to retry.")}</p>}
       <div className="row updateCenterActions"><button disabled={inFlight} onClick={() => void action("check")}><Icon name="refresh" />{text("Проверить наличие обновлений", "Check for updates")}</button>

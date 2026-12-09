@@ -225,10 +225,16 @@ pub(crate) async fn call_at<T: DeserializeOwned>(
 /// desktop app useless to exactly the people it is for. Spawned detached, so it
 /// keeps holding locks and relays after this window closes, which is the whole
 /// reason it is a separate process.
+static STARTUP: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// Serialize update preparation with agent starts that entered before its flag.
+pub(crate) async fn startup_barrier() -> tokio::sync::MutexGuard<'static, ()> {
+    STARTUP.lock().await
+}
+
 pub async fn ensure_running() -> Result<(), AgentError> {
     if crate::update::installing() { return Err(AgentError::NotRunning) }
-    static STARTUP: std::sync::LazyLock<tokio::sync::Mutex<()>> =
-        std::sync::LazyLock::new(Default::default);
     // The main window and an incoming link can both request the agent at startup.
     let _starting = STARTUP.lock().await;
     if crate::update::installing() { return Err(AgentError::NotRunning) }
@@ -237,6 +243,9 @@ pub async fn ensure_running() -> Result<(), AgentError> {
             return Ok(());
         }
     }
+    // The update may have entered its barrier while connect/version retirement
+    // awaited IPC. Never start a replacement behind the update's shutdown.
+    if crate::update::installing() { return Err(AgentError::NotRunning) }
     let binary = agent_binary().ok_or(AgentError::NotRunning)?;
     let mut cmd = std::process::Command::new(&binary);
     cmd.arg("serve")

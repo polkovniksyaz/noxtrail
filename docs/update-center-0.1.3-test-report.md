@@ -4,6 +4,35 @@
 Date: 2026-12-09. The owner authorized publication of Stable 0.1.3 and a local
 repair of their 0.1.2 client so they can exercise the update offer themselves.
 
+## Owner-authorized 0.1.3 rebuild
+
+After testing, two unstarted suspended agent processes were found holding the EXE
+despite the normal IPC agent having exited. The owner explicitly requested fixing
+the preparation path and replacing files in the existing 0.1.3 release. The original
+files are archived locally; the updated source tag identifies the rebuild commit.
+
+The new pre-install gate serializes pending agent startup and checks Windows agent
+file write access after IPC shutdown. Persistent sharing violations stop before the
+installer callback; no client exit, UAC request or user-process termination occurs.
+The existing NSIS check still protects both executables against late races. ACL-only
+denial for an all-users install is left to standard UAC rather than blocking a valid
+machine installation. Files marked read-only remain blocked.
+
+Regression coverage now includes real exclusive file handles after a successful
+fixture IPC shutdown, an in-flight startup mutex, a private copied Windows executable
+created suspended, release after that test child exits, a missing file and read-only
+files. Only the private test child is terminated by test cleanup. No real agent,
+client, installer or browser profile is executed or stopped by these regression tests.
+The UI adds preparation status and localized persisted busy/access errors in RU/EN.
+The rebuild validation passes 20 native update tests (plus a separate anonymous
+public-feed SDK test after replacement), 11 headless UI scenarios and the four
+unchanged isolated installer-hook fixtures. Actual user installation/UAC remains
+an owner-controlled check.
+
+The rebuilt installers retain 0.1.3. An existing 0.1.3 client must reinstall manually
+to obtain these changes; no SemVer or signature bypass is introduced. The local
+recovery client remains 0.1.2 so the owner can exercise the real rebuilt update offer.
+
 ## Confirmed defect
 
 In 0.1.2, installation set the global installation barrier and then called

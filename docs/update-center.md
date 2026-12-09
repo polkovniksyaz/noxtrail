@@ -40,6 +40,21 @@ missing/refused endpoint permits installation; connection errors fail closed.
 State schema 1 disarms stale immediate install requests left by the 0.1.2 defect.
 Unpatched public 0.1.2 needs the manual installer; its published assets are immutable.
 
+The owner-requested 0.1.3 rebuild additionally holds the agent-startup mutex during
+shutdown and probes write access to the stopped agent EXE before invoking NSIS.
+The probe never creates/truncates/writes files. Windows sharing/lock violations are
+waited for up to five seconds; a persistent lock leaves the client open, clears queued
+intent, pauses retries and shows a localized error. The desktop EXE is still owned by
+the current process, so NSIS checks it after exit and repeats the agent-file check.
+For an all-users installation, a plain ACL access denial can be deferred to normal
+installer UAC; sharing violations and read-only files are not exempted. No process is
+force-closed by this path, and the installer remains the final file-access authority.
+
+The 0.1.3 release files and source tag are replaced only under the owner's explicit
+instruction. Clients already on 0.1.3 do not auto-upgrade to the same SemVer version;
+they must reinstall the rebuilt installer manually. Signature/hash changes invalidate
+older cached packages in clients that are eligible for the 0.1.3 update.
+
 Update-on-quit is persisted and handled by native `ExitRequested`, including Alt+F4.
 When sessions are busy, the application quits normally, leaves sessions intact, and
 keeps the queued update. While app lock is engaged no scheduled installer is launched.

@@ -3,6 +3,21 @@
 
 ## 0.1.3 — 2026-12-09 · Stable
 
+Rebuilt on 2026-12-09 at the owner's request, retaining version 0.1.3.
+The release installers, signatures, manifests and source tag are replaced together.
+
+- Added a Windows agent-file replacement probe before launching the updater/UAC.
+  A disappeared IPC endpoint alone is insufficient: suspended processes can still
+  hold the EXE. Busy files leave the desktop open with a localized manual retry.
+- Serialized update shutdown with already-started agent startup operations and
+  rechecked the installation flag before spawning a replacement agent.
+- Added real Windows file-lock and suspended-executable regression coverage,
+  plus Russian/English preparation and persistent error UI checks.
+
+Already-installed 0.1.3 builds require manual reinstallation to receive this rebuild;
+same-version releases are not treated as SemVer upgrades. Older clients checking the
+feed receive the rebuilt signed package. Previous files are archived locally.
+
 - Fixed the Update Center installation transition used by both updates and manual
   rollback. The installation barrier no longer causes its own agent availability
   check to fail with a misleading “local agent is not running” message.

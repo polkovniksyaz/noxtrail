@@ -786,22 +786,36 @@ async fn install_inner(app: &AppHandle) -> Result<(), ApiErr> {
     if c.inner.lock().unwrap().saved.cache_hash.as_deref() != Some(&hash) {
         return Err(err("Cached installer integrity mismatch"));
     }
+    let agent_file = crate::agent::agent_binary().ok_or_else(|| err("Agent executable missing"))?;
+    c.set_stage("preparing");
     let entered_installer = AtomicBool::new(false);
-    let result = crate::update::with_stopped_idle_agent(&crate::agent::ipc_endpoint(), || {
-        entered_installer.store(true, Ordering::SeqCst);
-        {
-            let mut i = c.inner.lock().unwrap();
-            i.saved.pending = Some(r.version.clone());
-            i.saved.install_requested = false;
-            i.stage = "installing".into();
-        }
-        c.save()?;
-        update.install(bytes).map_err(|e| err(e.to_string()))
-    })
+    let result = crate::update::with_stopped_idle_agent(
+        &crate::agent::ipc_endpoint(),
+        Some(&agent_file),
+        scope() == Some("/AllUsers"),
+        || {
+            entered_installer.store(true, Ordering::SeqCst);
+            {
+                let mut i = c.inner.lock().unwrap();
+                i.saved.pending = Some(r.version.clone());
+                i.saved.install_requested = false;
+                i.stage = "installing".into();
+            }
+            c.save()?;
+            update.install(bytes).map_err(|e| err(e.to_string()))
+        },
+    )
     .await;
     // The barrier has been released before recovery. UAC cancellation or a
     // failed save/installer launch must leave a usable local agent behind.
-    if result.is_err() && entered_installer.load(Ordering::SeqCst) {
+    if result.is_err()
+        && (entered_installer.load(Ordering::SeqCst)
+            || result.as_ref().err().is_some_and(|e| {
+                e.code
+                    .as_deref()
+                    .is_some_and(|code| code.starts_with("update_files_"))
+            }))
+    {
         let _ = crate::agent::ensure_running().await;
     }
     result

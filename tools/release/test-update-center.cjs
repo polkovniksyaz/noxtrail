@@ -59,5 +59,22 @@ async function pageFor(lang='ru', theme='dark', offer=false, canNotify=true) {
   const checkButton=page.getByRole('button',{name:'Проверить наличие обновлений',exact:true});await checkButton.screenshot({path:path.join(output,'check-button-fixed.png')});
   await page.locator('main').evaluate(el=>el.scrollTop=0);await page.screenshot({path:path.join(output,'preview-mode-fixed.png')});
   results.push('Preview restriction is localized information, not an update failure; check/download remain available, installation controls disabled');
-  await page.close();assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,errors,native:'mocked',desktopClientLaunched:false},null,2));console.log(JSON.stringify({passed:results.length,results,errors},null,2));
+  await page.close();
+  for(const lang of ['ru','en']) {
+    page=await pageFor(lang,'dark');
+    await page.evaluate(()=>{window.test.state.stage='preparing';});
+    await page.getByText(lang==='ru'?'Подготовка к установке…':'Preparing installation…',{exact:true}).waitFor();
+    assert(await page.getByRole('button',{name:lang==='ru'?'Проверить наличие обновлений':'Check for updates',exact:true}).isDisabled());
+    await page.evaluate(()=>{window.test.state.stage='error';window.test.state.installation_paused=true;window.test.state.error='A Noxtrail file is still in use. Close other Noxtrail copies and MCP clients, then retry. The installer has not been started.';});
+    const alert=page.getByRole('alert');await alert.waitFor();
+    assert((await alert.innerText()).includes(lang==='ru'?'Установщик не запускался.':'The installer has not been started.'));
+    assert((await alert.innerText()).includes(lang==='ru'?'Windows ещё удерживает':'Windows is still holding'));
+    assert(await page.getByRole('button',{name:lang==='ru'?'Обновить сейчас':'Update now',exact:true}).isEnabled());
+    await page.screenshot({path:path.join(output,`file-locked-${lang}.png`)});
+    await page.evaluate(()=>{window.test.state.error='A Noxtrail file cannot be replaced. Check the installation folder permissions and retry. The installer has not been started.';});
+    await page.getByRole('alert').filter({hasText:lang==='ru'?'Проверьте права на папку':'Check the installation folder permissions'}).waitFor();
+    results.push(`${lang}: preparation disables actions; persistent busy/access errors are localized; manual retry remains available`);
+    await page.close();
+  }
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,errors,native:'mocked',desktopClientLaunched:false},null,2));console.log(JSON.stringify({passed:results.length,results,errors},null,2));
 }finally{await browser?.close();server?.kill();for(const f of [html,tsx])if(fs.existsSync(f))fs.unlinkSync(f);}})().catch(e=>{console.error(e);process.exitCode=1;});
