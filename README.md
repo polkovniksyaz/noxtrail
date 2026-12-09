@@ -76,7 +76,7 @@ The entry password locks access to the application; it does not encrypt browser 
 | **Bulk proxy actions** | Select matching or all proxies, copy addresses or full JSON settings, export and reimport credentials, check connections and delete entries with confirmation. |
 | **Links from other apps** | Set Noxtrail as the Windows default browser. Incoming links offer a profile chooser: running profiles receive a new tab; closed profiles start with the link. |
 | **Chromium core download** | Download the compatible core with percentage, Mbit/s, transferred size and estimated time remaining. Its pinned SHA-256 is verified before installation. Local import is available too. |
-| **Signed application updates** | Enable automatic updates in Settings → About. Installer signatures are checked; installation waits until profiles and pending launches are closed. |
+| **Update Center** | Independent checks, background downloads, installation and notifications. Signed packages, download metrics, update on quit, version reminders and rollback. |
 | **Local API and Codex MCP** | Automate sessions through the local API and connect the Noxtrail MCP server to Codex. Import preserves existing configuration and creates a backup. |
 | **Self-hosted teams** | Export a server kit from the Account screen and run your own server. Profile browsers continue running on participants’ computers. |
 
@@ -91,18 +91,18 @@ The optional team server uses PostgreSQL and stores encrypted profile bundles. S
 ## Get started
 
 1. Download the **Windows x64** installer from [Noxtrail Releases](https://github.com/polkovniksyaz/noxtrail/releases/latest).
-   Approve the administrator prompt, choose per-user or all-user installation, and select the destination folder, including another drive.
+   Choose the user-only installer for your account, or the regular installer for a per-user/all-user choice. Select a destination folder, including another drive; Windows may request administrator permission for the regular installer or a protected folder.
 2. Install the compatible Chromium core from the app, or import a local core archive.
 3. Create a profile, review its settings, assign a proxy if needed, and launch it.
 
-**Current application version: 0.1.1.** Noxtrail has its own version series, independent of Fury. The current desktop release targets Windows x64.
+**Current application version: 0.1.2.** Noxtrail has its own version series, independent of Fury. The current desktop release targets Windows x64.
 
 <details>
 <summary><strong>Core downloads, updates and release availability</strong></summary>
 
 The compatible core is an [unchanged mirror of Fury’s Windows core](docs/CORE.md), distributed through Noxtrail Releases with its source and notices. This source repository contains Chromium patches and build tools, not a full Chromium checkout. Available profile settings depend on support in the compatible core.
 
-The application uses Noxtrail’s signed update channel. While the repository is private, anonymous core and update URLs are unavailable; local core import remains available for private testing. Public availability requires opening the repository. See [release preparation](docs/RELEASING.md).
+The application uses Noxtrail’s public signed update channel. Software Update in Settings → About provides download progress, history and independent automatic-update preferences. Stable is the default; preview channels are opt-in and await separate Beta/Dev releases. See [Update Center](docs/update-center.md) and [release preparation](docs/RELEASING.md).
 
 Profile settings do not guarantee anonymity or undetectability. Measurements in inherited Fury documentation describe the original project, not new results for this fork.
 

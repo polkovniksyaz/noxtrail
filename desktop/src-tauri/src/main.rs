@@ -28,6 +28,7 @@ mod settings;
 mod startup;
 mod links;
 mod update;
+mod update_center;
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -89,6 +90,7 @@ fn main() {
             };
             let settings = Settings::load(&config_dir);
             app.manage(app_lock::AppLock::load(config_dir.join("app-lock.json")));
+            app.manage(update_center::Center::load(config_dir.clone()));
 
             let session = Session::new();
             if let Some(url) = settings.server_url.as_deref() {
@@ -148,9 +150,12 @@ fn main() {
             commands::install_core,
             commands::download_core,
             commands::cancel_core_download,
-            update::check_update,
-            update::update_progress,
-            update::install_update,
+            update_center::update_center,
+            update_center::update_preferences,
+            update_center::update_action,
+            update_center::update_tick,
+            update_center::update_can_notify,
+            update_center::update_release_history,
             commands::set_server,
             commands::invitation,
             commands::verify_code,
@@ -334,6 +339,9 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("error while running Noxtrail")
         .run(|_app, event| {
+            if let tauri::RunEvent::ExitRequested { ref api, .. } = event {
+                update_center::exit_requested(_app, api);
+            }
             // The agent this shell started outlives it on purpose: open
             // profiles keep their locks and relays. With nothing open it had
             // no reason to, and on macOS a live child kept Fury in the Dock

@@ -326,6 +326,7 @@ pub struct Shell {
     /// took the first and not the second has an app that works up to the moment
     /// they press Launch.
     pub core_ready: bool,
+    pub core_version: Option<String>,
     /// The agent's own sentence about why not, when it has one.
     pub core_problem: Option<String>,
     /// A core is installed but it is a different Chrome from the one this
@@ -431,6 +432,7 @@ pub async fn shell_state(state: State<'_, AppState>) -> Result<Shell, ApiErr> {
     let mut core_install = None;
     let mut core_outdated = None;
     let mut core_stale = None;
+    let mut core_version = None;
     let (core_ready, core_problem) = if agent_ready {
         match crate::agent::call::<serde_json::Value>("status", serde_json::json!({})).await {
             Ok(v) => (
@@ -439,6 +441,7 @@ pub async fn shell_state(state: State<'_, AppState>) -> Result<Shell, ApiErr> {
                     // from it, and a struct here would be a third place that has
                     // to learn about every new field.
                     core_install = v.get("core_install").cloned();
+                    core_version = v.get("core_version").and_then(|v| v.as_str()).map(str::to_owned);
                     core_outdated = v.get("core_outdated").filter(|o| !o.is_null()).cloned();
                     core_stale = v.get("core_stale").filter(|o| !o.is_null()).cloned();
                     v.get("core").map(|c| !c.is_null()).unwrap_or(false)
@@ -486,6 +489,7 @@ pub async fn shell_state(state: State<'_, AppState>) -> Result<Shell, ApiErr> {
         agent_ready,
         core_install,
         core_ready,
+        core_version,
         core_problem,
         core_outdated,
         core_stale,

@@ -15,6 +15,9 @@ if (!process.argv[2] || !existsSync(installer) || !key || !existsSync(key)) {
   process.exit(1);
 }
 const version = JSON.parse(readFileSync(join(root, "desktop/package.json"), "utf8")).version;
+const prerelease = version.split("+")[0].split("-")[1]?.split(".")[0];
+const channel = !prerelease ? "stable" : ["beta", "rc"].includes(prerelease) ? "beta" : prerelease === "dev" ? "dev" : null;
+if (!channel) throw new Error("Only stable, beta, rc and dev release versions may produce an update feed");
 const name = `Noxtrail_${version}_x64-setup.exe`;
 if (basename(installer) !== name) throw new Error(`Expected ${name}`);
 // Capture all signer output: it must never log key material into CI or a chat.
@@ -24,13 +27,26 @@ try {
 } catch { throw new Error("Installer signing failed; check the signing key and password"); }
 const signature = readFileSync(installer + ".sig", "utf8").trim();
 const release = `https://github.com/polkovniksyaz/noxtrail/releases/download/v${version}`;
+const bytes = readFileSync(installer);
 const feed = {
   version,
-  notes: `https://github.com/polkovniksyaz/noxtrail/releases/tag/v${version}`,
+  channel,
+  critical: process.env.NOXTRAIL_CRITICAL_UPDATE === "1",
+  notes: process.env.NOXTRAIL_RELEASE_NOTES_FILE ? readFileSync(process.env.NOXTRAIL_RELEASE_NOTES_FILE, "utf8") : `https://github.com/polkovniksyaz/noxtrail/releases/tag/v${version}`,
   pub_date: new Date().toISOString(),
-  platforms: { "windows-x86_64": { signature, url: `${release}/${name}` } },
+  platforms: { "windows-x86_64": { signature, url: `${release}/${name}`, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } },
 };
-writeFileSync(join(dirname(installer), "latest.json"), JSON.stringify(feed, null, 2) + "\n");
-writeFileSync(join(dirname(installer), "SHA256SUMS"), `${createHash("sha256").update(readFileSync(installer)).digest("hex")}  ${name}\n`);
+let sums = `${feed.platforms["windows-x86_64"].sha256}  ${name}\n`;
+const userName = `Noxtrail_${version}_x64-user-setup.exe`, userInstaller = join(dirname(installer), userName);
+if (existsSync(userInstaller)) {
+  try { execFileSync(process.execPath, [join(root, "desktop/node_modules/@tauri-apps/cli/tauri.js"), "signer", "sign", "-f", key, "-p", process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "", "--app-version", version, userInstaller], { stdio: "pipe" }); }
+  catch { throw new Error("Per-user installer signing failed"); }
+  const userBytes = readFileSync(userInstaller), sha256 = createHash("sha256").update(userBytes).digest("hex");
+  feed.platforms["windows-x86_64-user"] = { signature: readFileSync(userInstaller + ".sig", "utf8").trim(), url: `${release}/${userName}`, size: userBytes.length, sha256 };
+  sums += `${sha256}  ${userName}\n`;
+}
+const feedName = { stable: "latest.json", beta: "beta.json", dev: "dev.json" }[channel];
+for (const file of [feedName, "version.json"]) writeFileSync(join(dirname(installer), file), JSON.stringify(feed, null, 2) + "\n");
+writeFileSync(join(dirname(installer), "SHA256SUMS"), sums);
 for (const notice of ["LICENSE", "NOTICE"]) copyFileSync(join(root, notice), join(dirname(installer), notice));
-console.log(`Prepared ${name}.sig, latest.json and SHA256SUMS. No release was uploaded.`);
+console.log(`Prepared ${name}.sig, ${feedName}, version.json and SHA256SUMS locally. No release was uploaded.`);

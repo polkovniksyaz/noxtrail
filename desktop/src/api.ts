@@ -737,6 +737,21 @@ export interface Me {
 }
 
 /** What the shell knows before anyone signs in. */
+export type UpdateChannel = "stable" | "beta" | "dev";
+export interface UpdatePreferences {
+  channel: UpdateChannel; auto_check: boolean; background_download: boolean; auto_install: boolean; notifications: boolean;
+}
+export interface UpdateRelease {
+  version: string; channel: UpdateChannel; notes: string; date: string | null; size: number | null; critical: boolean; rollback: boolean;
+}
+export interface UpdateState {
+  preview_installation_blocked?: boolean;
+  current: string; prefs: UpdatePreferences; migrated: boolean; release: UpdateRelease | null; stage: string; error: string | null;
+  last_check: number | null; history: { version: string; channel: UpdateChannel; installed_at: number; previous: string | null }[];
+  scheduled: boolean; notify: boolean; received: number; total: number | null; mbps: number; eta_seconds: number | null; ready: boolean;
+  install_requested: boolean;
+  installation_paused: boolean; download_paused: boolean;
+}
 export interface Shell {
   server_url: string | null;
   machine_name: string;
@@ -749,6 +764,7 @@ export interface Shell {
    *  two downloads, so "the app runs" and "there is something to launch" are
    *  different questions. */
   core_ready: boolean;
+  core_version?: string | null;
   /** The agent's own sentence about why there is none, when it has one — a
    *  stale NOXTRAIL_CORE reads nothing like a missing download. */
   core_problem: string | null;
@@ -1297,9 +1313,12 @@ export const api = {
   installCore: (path: string): Promise<void> => cmd<void>("install_core", { path }),
   downloadCore: (): Promise<void> => cmd<void>("download_core"),
   cancelCoreDownload: (): Promise<void> => cmd<void>("cancel_core_download"),
-  checkUpdate: (): Promise<{current: string; latest: string | null; status: "current" | "available" | "unpublished" | "unreachable"; message: string | null}> => cmd("check_update"),
-  installUpdate: (): Promise<void> => cmd<void>("install_update"),
-  updateProgress: (): Promise<{stage: string; received: number; total: number | null; mbps: number; eta_seconds: number | null; error: string | null}> => cmd("update_progress"),
+  updateCenter: (): Promise<UpdateState> => cmd("update_center"),
+  updatePreferences: (prefs: UpdatePreferences, betaConsent = false, legacy?: string): Promise<UpdateState> => cmd("update_preferences", { prefs, betaConsent, legacy }),
+  updateAction: (action: string, version?: string, confirmed = false): Promise<UpdateState> => cmd("update_action", { action, version, confirmed }),
+  updateTick: (): Promise<UpdateState> => cmd("update_tick"),
+  updateCanNotify: (): Promise<boolean> => cmd("update_can_notify"),
+  updateReleaseHistory: (): Promise<string[]> => cmd("update_release_history"),
 
   /** Open a link in the operator's own browser. An <a target="_blank"> inside
    *  the application window has nowhere to go — the window is not a browser —

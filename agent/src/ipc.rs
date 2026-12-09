@@ -765,13 +765,16 @@ impl Agent {
 
             "status" => {
                 let running = self.running.lock().await;
+                let opening = self.opening.lock().unwrap_or_else(|e| e.into_inner()).len();
                 Ok(json!({
+                    "opening": opening,
                     "version": env!("CARGO_PKG_VERSION"),
                     // The OS new profiles' machines come from unless a caller
                     // names another (catalogue::pick_weighted_on). A machine
                     // of another OS is caught by checkers.
                     "host_os": noxtrail_shared::catalogue::host_os(),
                     "core": self.core().map(|p| p.display().to_string()),
+                    "core_version": self.core().and_then(|p| crate::core_version(&p)),
                     // Installed but the wrong Chrome: what it is and what is
                     // needed, for the shell to say so in its own language.
                     "core_outdated": crate::core_binary()

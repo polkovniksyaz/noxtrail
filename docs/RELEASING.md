@@ -30,8 +30,10 @@ python tools/release/test-installer-hooks.py --work-root path/to/isolated-tests
 6. When publication is authorized, attach those files to a stable `v<version>` release.
 
 The helper only signs and prepares files locally; it does not upload or publish anything.
-The release directory must contain only the Windows installer, its `.sig`, `latest.json`,
-`SHA256SUMS`, `LICENSE` and `NOTICE`. Keep logs, screenshots, test data, source checkouts
+The stable release directory contains the regular Windows installer, its `.sig`, `latest.json`,
+`version.json`, `SHA256SUMS`, `LICENSE` and `NOTICE`. It may additionally contain the
+separately signed `Noxtrail_<version>_x64-user-setup.exe` and its `.sig`; the manifest
+advertises it as `windows-x86_64-user`. Keep logs, screenshots, test data, source checkouts
 and old installers outside that directory. The former local website is not distributed.
 Verify the directory and NSIS payload with:
 
@@ -46,9 +48,21 @@ available, the app reports that its update feed is unpublished/unavailable. Open
 repository and publishing its first release are separate decisions.
 
 Automatic update checks run after unlocking and every six hours while the app stays open.
-The user can disable checks/installation in Settings → About. If profiles, pending launches
+The user can independently configure checks, downloads, installation and notifications
+in Settings → About → Software Update. Checks and notifications are enabled by default;
+background download and automatic installation require user selection. If profiles, pending launches
 or a core installation are active, installation is refused. A download is verified before
 the idle agent is stopped. Unsigned or modified installers cannot be installed by this path.
+
+The user-only installer is built with `desktop/src-tauri/installer/per-user.json` and
+declares `asInvoker`. New Update Center clients select it for a registered per-user
+installation. The regular installer retains the existing per-user/all-user selector and
+normal Windows UAC. The legacy 0.1.1 updater uses the regular installer on its first upgrade.
+
+Stable, Public Beta and Developer Beta have separate fixed manifest sources. Release
+`latest.json` only for stable versions; Beta/RC use `beta.json`, Dev uses `dev.json`.
+See [Update Center](update-center.md) for the channel contract. Do not publish local
+`-preview` test clients or their isolated data as official app updates.
 
 ## Browser core
 

@@ -803,6 +803,8 @@ button.profileRun:not(:disabled) svg[data-icon="play"], button.profileRun svg[da
 .updateCenterPreference input { flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
 .updateCenterPreference span { min-width: 0; }
 .updateCenterActions { flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.updateCenterActions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 7px 12px; }
+.updateCenterActions > button > svg { flex: 0 0 auto; }
 .updateCenterBody > :is(.error, .downloadProgress) { margin: 0; }
 .downloadProgress { margin: 12px 0 4px; min-width: 230px; }
 .downloadProgressHeading, .downloadProgressStats { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
@@ -885,3 +887,49 @@ button.profileRun:not(:disabled) svg[data-icon="play"], button.profileRun svg[da
 .proxyGrid tr[data-selected="true"] td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .proxyImportFile { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
 .proxyImportFile input { max-width: 240px; font-size: 12px; }
+
+/* Update Center follows the active palette, UI scale and motion preference. */
+.updateCenter .updateCenterBody { gap: 16px; }
+.updateHero { display: flex; align-items: center; gap: 12px; }
+.updateHero h3, .updateHero h2, .updateHero p, .updateCenter h4 { margin: 0; }
+.updateHero p { margin-top: 4px; }
+.updateHeroIcon, .updateMonogram { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 13px; }
+.updateHeroIcon svg { width: 23px; height: 23px; }
+.updateMonogram { font-size: 28px; font-weight: 850; }
+.updateChannelBadge { margin-left: auto; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; }
+.updateStatus { display: grid; gap: 5px; border: 1px solid var(--line); padding: 14px; border-radius: 12px; background: var(--bg); }
+.updateStatus span { font-size: 12px; color: var(--muted); }
+.updateFacts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.updateFacts div { min-width: 0; display: grid; gap: 5px; }
+.updateFacts dt { color: var(--muted); font-size: 12px; }
+.updateFacts dd { margin: 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.updateRelease, .updateHistory { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.updateRelease summary, .updateHistory summary { cursor: pointer; font-weight: 650; }
+.updateRelease > :not(summary) { margin-top: 16px; }
+.updateNotes p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; line-height: 1.65; max-height: 230px; overflow: auto; }
+.updateNotes h4 { margin: 0; }
+.updateCritical { color: var(--danger); font-weight: 700; }
+.updateToggle { display: flex; align-items: center; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.updateToggle > span { flex: 1; display: grid; gap: 5px; }
+.updateToggle strong { font-size: 13px; }
+.updateToggle small { color: var(--muted); line-height: 1.5; }
+.updateToggle input { accent-color: var(--accent); width: 18px; height: 18px; flex: 0 0 18px; }
+.updateDivider { height: 1px; background: var(--line); margin-block: 4px; }
+.updateBeta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.updateBeta > div:first-child { flex: 1; min-width: 200px; }
+.updateBeta p { margin-bottom: 0; }
+.updateHistory ul { padding: 0; list-style: none; }
+.updateHistory li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.updateHistory time { margin-left: auto; color: var(--muted); }
+.updateTrust { margin: 0; font-size: 11px; }
+.updateFloating { position: fixed; bottom: 20px; right: 20px; z-index: 100; width: min(390px, calc(100vw / var(--ui-scale, 1) - 40px)); display: grid; gap: 12px; border: 1px solid var(--line); padding: 18px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 12px 40px #0003; }
+.updateFloating > p { margin: 0; }
+body:has(.updateCenter[data-update-stage]) .updateFloating { display: none; }
+.updateScrim { z-index: 1200; padding: 24px; }
+.updateModal { --muted: var(--text-dim); width: min(590px, calc(100vw / var(--ui-scale, 1) - 48px)); max-height: calc(100dvh / var(--ui-scale, 1) - 48px); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px #0005; display: grid; gap: 20px; }
+.updateModal h2 { font-size: 20px; }
+.updateOfferActions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.updateOfferActions .updateQuiet { grid-column: 1 / -1; color: var(--muted); }
+:root[data-motion="on"] .updateModal { animation: updateAppear 170ms ease-out; }
+@keyframes updateAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 600px) { .updateOfferActions { grid-template-columns: 1fr; } .updateFacts { grid-template-columns: 1fr 1fr; } .updateModal { padding: 18px; } }
