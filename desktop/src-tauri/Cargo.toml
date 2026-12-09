@@ -69,6 +69,7 @@ base64 = "0.22"
 rand.workspace = true
 tracing.workspace = true
 tempfile = "3"
+zeroize = "1"
 walkdir = "2"
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2"] }
 
@@ -77,4 +78,4 @@ tauri = { version = "2", features = ["test"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
-windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Security_Credentials", "Win32_System_Registry"] }

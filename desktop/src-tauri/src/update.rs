@@ -475,10 +475,14 @@ mod tests {
         use tauri::test::{mock_builder, mock_context, noop_assets};
         let directory =
             std::env::var("NOXTRAIL_TEST_UPDATER_DIR").expect("signed release directory");
+        let channel = std::env::var("NOXTRAIL_TEST_UPDATER_CHANNEL").unwrap_or_else(|_| "stable".into());
+        assert!(matches!(channel.as_str(), "stable" | "beta"));
+        let feed_name = if channel == "beta" { "beta.json" } else { "latest.json" };
         let feed: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(std::path::Path::new(&directory).join("latest.json")).unwrap(),
+            &std::fs::read(std::path::Path::new(&directory).join(feed_name)).unwrap(),
         )
         .unwrap();
+        assert_eq!(feed["channel"].as_str().unwrap_or("stable"), channel);
         let published = feed["version"].as_str().unwrap();
         let expected = std::fs::read(
             std::path::Path::new(&directory).join(format!("Noxtrail_{published}_x64-setup.exe")),
@@ -497,6 +501,8 @@ mod tests {
             "0.0.9",
             "9.0.0",
             "0.1.2",
+            "0.1.3",
+            "0.1.4",
             "0.1.1",
             "0.1.1-preview.1",
         ];
@@ -506,11 +512,15 @@ mod tests {
         for current in clients {
             let mut context = mock_context(noop_assets());
             context.package_info_mut().version = current.parse().unwrap();
+            let mut updater_config = config["plugins"]["updater"].clone();
+            if channel == "beta" {
+                updater_config["endpoints"] = json!(["https://github.com/polkovniksyaz/noxtrail/releases/download/updates-beta/beta.json"]);
+            }
             context
                 .config_mut()
                 .plugins
                 .0
-                .insert("updater".into(), config["plugins"]["updater"].clone());
+                .insert("updater".into(), updater_config);
             let app = mock_builder()
                 .plugin(tauri_plugin_updater::Builder::new().build())
                 .build(context)
@@ -564,8 +574,9 @@ mod tests {
         use tauri::test::{mock_builder, mock_context, noop_assets};
         let directory =
             std::env::var("NOXTRAIL_TEST_UPDATER_DIR").expect("NOXTRAIL_TEST_UPDATER_DIR");
+        let feed_name = if std::env::var("NOXTRAIL_TEST_UPDATER_CHANNEL").as_deref() == Ok("beta") { "beta.json" } else { "latest.json" };
         let original: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(Path::new(&directory).join("latest.json")).unwrap(),
+            &std::fs::read(Path::new(&directory).join(feed_name)).unwrap(),
         )
         .unwrap();
         let config: serde_json::Value =
@@ -578,6 +589,7 @@ mod tests {
             (version, false, false),
             ("0.0.9", false, false),
             ("0.1.2", false, false),
+            ("0.1.3", false, false),
             ("0.1.1", false, false),
             ("0.1.1-preview.1", false, false),
             ("0.0.9", true, false),
@@ -589,9 +601,10 @@ mod tests {
             let mut manifest = original.clone();
             manifest["platforms"]["windows-x86_64"]["url"] = json!(format!("{base}/installer"));
             if bad_version {
-                let (prefix, patch) = version.rsplit_once('.').unwrap();
-                manifest["version"] =
-                    json!(format!("{prefix}.{}", patch.parse::<u64>().unwrap() + 1));
+                let mut invalid = semver::Version::parse(version).unwrap();
+                invalid.patch += 1;
+                invalid.pre = semver::Prerelease::EMPTY;
+                manifest["version"] = json!(invalid.to_string());
             }
             let mut bytes = artifact.clone();
             if bad_bytes {

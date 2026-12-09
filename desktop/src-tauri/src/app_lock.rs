@@ -15,6 +15,11 @@ pub struct AppLock { path: PathBuf, inner: Mutex<Inner> }
 pub struct Status { enabled: bool, locked: bool }
 
 impl AppLock {
+    #[cfg(test)] pub(crate) fn set_for_test(&self,password:&str)->Result<(),String>{self.change("",Some(password)).map(|_|())}
+    pub(crate) fn verify_for_storage(&self,password:&str)->Result<(),String>{
+        let mut state=self.inner.lock().unwrap();if !state.unlocked || state.verifier.is_none(){return Err("Сначала установите пароль Noxtrail.".into());}Self::verify(&mut state,password)
+    }
+    pub(crate) fn unlock_for_storage(&self,password:&str)->Result<(),String>{self.unlock(password).map(|_|())}
     pub fn load(path: PathBuf) -> Self {
         let record = match std::fs::read(&path) {
             Ok(bytes) => serde_json::from_slice::<Verifier>(&bytes).map_err(|_| "Файл защиты входа повреждён.".to_string())
@@ -98,10 +103,33 @@ pub async fn app_unlock(app: tauri::AppHandle, password: String) -> Result<Statu
 }
 #[tauri::command]
 pub async fn app_password_set(app: tauri::AppHandle, current: String, next: Option<String>) -> Result<Status, String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<AppLock>().change(&current, next.as_deref())).await.map_err(|_| "Ошибка сохранения пароля.".to_string())?
+    let current=zeroize::Zeroizing::new(current);let next=next.map(zeroize::Zeroizing::new);
+    let encrypted=app.state::<crate::encrypted_storage::Storage>().active;
+    if encrypted {crate::update::require_idle().await.map_err(|_|"Закройте профили перед изменением пароля шифрования.".to_string())?;}
+    tauri::async_runtime::spawn_blocking(move || {
+        let storage=app.state::<crate::encrypted_storage::Storage>();
+        let lock=app.state::<AppLock>();
+        if encrypted {
+            lock.verify_for_storage(&current)?;
+            if let Some(next)=&next {
+                crate::storage_core::stage_password_change(&storage.locations,&current,next)?;
+                let status=lock.change(&current,Some(next))?;
+                crate::storage_core::finish_password_change(&storage.locations,next)?;Ok(status)
+            }else{
+                crate::storage_core::prepare_disable(&storage.locations,&current)?;
+                // Keep both verifiers until the verified restore on next launch.
+                lock.status()
+            }
+        }else{lock.change(&current,next.as_deref().map(|s|s.as_str()))}
+    }).await.map_err(|_| "Ошибка сохранения пароля.".to_string())?
 }
 #[tauri::command]
-pub fn app_lock_now(lock: tauri::State<'_, AppLock>) -> Status { lock.lock() }
+pub async fn app_lock_now(app:tauri::AppHandle) -> Result<Status,String> {
+    if app.state::<crate::encrypted_storage::Storage>().active {
+        crate::update::require_idle().await.map_err(|_|"Закройте профили, чтобы заблокировать зашифрованное хранилище.".to_string())?;
+        let status=app.state::<AppLock>().lock();app.exit(0);Ok(status)
+    }else{Ok(app.state::<AppLock>().lock())}
+}
 
 #[cfg(test)]
 mod tests {

@@ -15,6 +15,9 @@
 
 mod agent;
 mod app_lock;
+mod storage_core;
+mod storage_runtime;
+mod encrypted_storage;
 mod assistants;
 mod automations;
 mod broker;
@@ -42,13 +45,21 @@ use settings::Settings;
 fn main() {
     let arguments: Vec<_> = std::env::args_os().skip(1)
         .map(|argument| argument.to_string_lossy().into_owned()).collect();
+    if arguments.first().is_some_and(|v|v=="--storage-cleanup") {
+        if let Some(parent)=arguments.get(1).and_then(|v|v.parse::<u32>().ok()){let _=encrypted_storage::cleanup_worker(parent);}return;
+    }
     if arguments.iter().any(|argument| argument == "--unregister-browser") {
         let _ = startup::unregister();
     }
     if browser_links::installer_command(&arguments) {
         return;
     }
+    let storage = match encrypted_storage::bootstrap() {
+        Ok(storage) => storage,
+        Err(error) => { encrypted_storage::show_boot_error(&error); return; }
+    };
     tauri::Builder::default()
+        .manage(storage)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(browser_links::BrowserLinks::default())
         // Registered first, because plugins run in the order they are added and
@@ -75,6 +86,7 @@ fn main() {
         // close; a position on a monitor that is gone is moved back on screen.
         .plugin(
             tauri_plugin_window_state::Builder::default()
+                .with_filename(std::env::var_os("NOXTRAIL_STORAGE_CONFIG").map(|p|std::path::PathBuf::from(p).join(".window-state.json").display().to_string()).unwrap_or_else(||".window-state.json".into()))
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::SIZE
                         | tauri_plugin_window_state::StateFlags::POSITION
@@ -83,13 +95,12 @@ fn main() {
                 .build(),
         )
         .setup(move |app| {
-            let config_dir = if std::env::var_os("NOXTRAIL_HOME").is_some_and(|home| !home.is_empty()) {
-                noxtrail_platform::dirs::data_dir().join("desktop-config")
-            } else {
-                app.path().app_config_dir()?
-            };
+            let config_dir = std::env::var_os("NOXTRAIL_STORAGE_CONFIG").map(std::path::PathBuf::from)
+                .unwrap_or_else(||if std::env::var_os("NOXTRAIL_HOME").is_some(){noxtrail_platform::dirs::data_dir().join("desktop-config")}else{app.state::<encrypted_storage::Storage>().locations.config.clone()});
             let settings = Settings::load(&config_dir);
-            app.manage(app_lock::AppLock::load(config_dir.join("app-lock.json")));
+            let app_lock=app_lock::AppLock::load(config_dir.join("app-lock.json"));
+            app.state::<encrypted_storage::Storage>().unlock_loaded_config(&app_lock).map_err(std::io::Error::other)?;
+            app.manage(app_lock);
             app.manage(update_center::Center::load(config_dir.clone()));
 
             let session = Session::new();
@@ -138,6 +149,10 @@ fn main() {
             app_lock::app_unlock,
             app_lock::app_password_set,
             app_lock::app_lock_now,
+            encrypted_storage::storage_status,
+            encrypted_storage::storage_prepare_runtime,
+            encrypted_storage::storage_install_driver,
+            encrypted_storage::storage_enable,
             browser_links::pending_browser_link,
             browser_links::dismiss_browser_link,
             browser_links::open_browser_link,
@@ -311,6 +326,10 @@ fn main() {
             commands::save_blocklist,
             commands::delete_blocklist,
             commands::import_cookies,
+            commands::donut_preview,
+            commands::donut_detail,
+            commands::donut_copy,
+            commands::donut_cookies,
             commands::vendor_list,
             commands::vendor_profile,
             commands::delete_profile,
@@ -324,6 +343,12 @@ fn main() {
             commands::create_project,
           ];
           move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            if encrypted_storage::busy() && !matches!(invoke.message.command(),"storage_status"|"app_lock_status") {
+              invoke.resolver.reject("Noxtrail изменяет настройки шифрования. Дождитесь завершения.");return true;
+            }
+            if encrypted_storage::pending(&invoke.message.webview_ref().state::<encrypted_storage::Storage>()) && !matches!(invoke.message.command(),"storage_status"|"app_lock_status"|"app_unlock"|"window_state") {
+              invoke.resolver.reject("Перезапустите Noxtrail, чтобы завершить изменение шифрования.");return true;
+            }
             if update::installing() && !update::allowed_while_installing(invoke.message.command()) {
               invoke.resolver.reject("Noxtrail устанавливает обновление. Дождитесь перезапуска.");
               return true;
@@ -359,6 +384,7 @@ fn main() {
             // hung during a restart. Whatever
             // happens to the call, the exit goes on after 1.5 s.
             if let tauri::RunEvent::Exit = event {
+                encrypted_storage::spawn_cleanup();
                 let (done, wait) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {

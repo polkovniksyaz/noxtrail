@@ -18,6 +18,16 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
+export interface DonutProfile {
+  id: string; name: string; group_id: string | null; tags: string[]; notes: string;
+  os: string | null; has_data: boolean; password_protected: boolean;
+  source_running: boolean; has_proxy: boolean; start_urls: string[];
+}
+export interface DonutPreview {
+  root: string; profiles: DonutProfile[]; groups: {id: string; name: string}[];
+  settings: {theme?: string; language?: string; interface_scale?: number; ui_scale?: number; reduce_motion?: boolean}; warnings: string[];
+}
+
 export const isDesktop =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -1478,6 +1488,10 @@ export const api = {
    *  call and kept nowhere; `base` overrides where a local API answers. */
   vendorList: (vendor: Vendor, token: string, base: string | null): Promise<VendorProfile[]> =>
     cmd<VendorProfile[]>("vendor_list", { vendor, token, base }),
+  donutPreview: (root: string): Promise<DonutPreview> => cmd("donut_preview", {root}),
+  donutDetail: (root: string, sourceId: string): Promise<{proxy_line: string | null; warning: string | null}> => cmd("donut_detail", {root, sourceId}),
+  donutCopy: (root: string, sourceId: string, id: string): Promise<{files: number; bytes: number; cookies_skipped: number}> => cmd("donut_copy", {root, sourceId, id}),
+  donutCookies: (root:string,sourceId:string,id:string):Promise<{imported:number;skipped:number}>=>cmd("donut_cookies",{root,sourceId,id}),
   vendorProfile: (vendor: Vendor, token: string, base: string | null, profile: VendorProfile): Promise<VendorDetail> =>
     cmd<VendorDetail>("vendor_profile", { vendor, token, base, profile }),
   // ---- synchronised windows ---------------------------------------------
@@ -1618,8 +1632,8 @@ export const api = {
     cmd("rename_project", { id, name, origin: origin ?? null }),
   deleteProject: (id: string, origin?: Origin): Promise<unknown> =>
     cmd("delete_project", { id, origin: origin ?? null }),
-  createProject: (name: string): Promise<{ id: string }> =>
-    cmd<{ id: string }>("create_project", { name }),
+  createProject: (name: string, origin?: Origin): Promise<{ id: string }> =>
+    cmd<{ id: string }>("create_project", { name, origin: origin ?? null }),
 
   // ---- automations --------------------------------------------------------
   automationsList: (): Promise<AutomationManifest[]> => cmd("automations_list"),

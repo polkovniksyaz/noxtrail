@@ -892,6 +892,7 @@ pub async fn update_action(
         "check"=>check(&app).await?, "download"=>download(&app).await?, "install"=>install(&app).await?,
         "exit"=>{{let mut i=c.inner.lock().unwrap();i.saved.scheduled=true;i.saved.install_requested=false;i.saved.installation_paused=false;}c.save()?;download(&app).await?;},
         "rollback"=>{
+            if app.state::<crate::encrypted_storage::Storage>().active {return Err(err("Disable encrypted storage and restart Noxtrail before selecting an older version"));}
             if confirmed!=Some(true){return Err(err("Rollback requires confirmation and a user data backup"))}
             let version=version.ok_or_else(||err("Choose an earlier signed version"))?;let v=parse(&version)?;
             if !v.cmp_precedence(&parse(env!("CARGO_PKG_VERSION"))?).is_lt(){return Err(err("Choose an earlier version"))}

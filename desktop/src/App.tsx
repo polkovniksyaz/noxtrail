@@ -31,6 +31,7 @@ import { Sidebar, type View, viewIcon, viewLabel } from "./components/Sidebar";
 import { ShareDialog } from "./components/ShareDialog";
 import { CsvImport } from "./components/CsvImport";
 import { AntidetectImport } from "./components/AntidetectImport";
+import { DonutImport } from "./components/DonutImport";
 import { Icon, IconButton } from "./components/Icon";
 import { useTheme } from "./theme";
 import { exitSharing } from "./consistency";
@@ -122,6 +123,7 @@ export function App() {
   const [bulk, setBulk] = useState<Profile | null | undefined>(undefined);
   const [csv, setCsv] = useState(false);
   const [gologin, setGologin] = useState(false);
+  const [donutImport, setDonutImport] = useState(false);
   const [cookiesFor, setCookiesFor] = useState<Profile | null>(null);
   const [extFor, setExtFor] = useState<Profile | null>(null);
   const [netFor, setNetFor] = useState<Profile | null>(null);
@@ -1140,12 +1142,14 @@ export function App() {
                 if (v === "many") setBulk(null);
                 else if (v === "csv") setCsv(true);
                 else if (v === "antidetect") setGologin(true);
+                else if (v === "donut") setDonutImport(true);
               }}
             >
               <option value="">{t("bar.addMany")}</option>
               <option value="many">{t("bp.button")}</option>
               {importsHere && <option value="csv">{t("csv.button")}</option>}
               {importsHere && <option value="antidetect">{t("gl.button")}</option>}
+              {importsHere && <option value="donut">{resolved === "ru" ? "Из Donut Browser…" : "From Donut Browser…"}</option>}
             </Select>
             <button type="button" className="workspaceControl" popoverTarget="profile-filters">
               <Icon name="filter" /> {layoutCopy.filters}
@@ -1836,6 +1840,7 @@ export function App() {
             hasProject={active !== null}
             onExport={exportProject}
             onImport={importProject}
+            onImportDonut={() => setDonutImport(true)}
             onChanged={setShell}
             onEnrol={() => {
               setEnrolling(true);
@@ -1889,6 +1894,7 @@ export function App() {
           />
         )}
 
+        {donutImport && <DonutImport projectId={active?.origin === "local" ? active.id : null} onDone={() => void refreshProfiles()} onClose={() => setDonutImport(false)} />}
         {gologin && (
           <AntidetectImport
             projectId={active?.origin === "local" ? active.id : null}

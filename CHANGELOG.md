@@ -1,6 +1,20 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Changelog
 
+## 0.1.4-beta.1 — 2026-12-09 · Public Beta
+
+- Added read-only Donut session discovery, selection and import into new local
+  Noxtrail profiles, with groups, supported proxy assignments and safe settings.
+- Added supported Donut Windows cookie migration with AES-GCM/host verification;
+  unsupported records and passwords are reported rather than silently copied.
+- Added optional password-backed continuously encrypted local storage using
+  pinned cppcryptfs/Dokany components. Password removal performs a verified restore.
+- Added crash-resumable migration, password-change key slots, guarded original
+  data locations and a non-forced cleanup worker. New caches remain encrypted.
+- Distributed only through Public Beta; Stable remains 0.1.3.
+
+See [scope, setup, limitations and verification](docs/beta-0.1.4.md).
+
 ## 0.1.3 — 2026-12-09 · Stable
 
 Rebuilt on 2026-12-09 at the owner's request, retaining version 0.1.3.

@@ -907,6 +907,31 @@ impl Agent {
             // the profile directory.
             // Which Chromium-family browsers are on this machine, and what is
             // inside them. Discovery only — nothing is copied until asked.
+            "import.donut.preview" => {
+                Ok(serde_json::to_value(crate::import_donut::preview(params["root"].as_str().unwrap_or(""))?)?)
+            }
+            "import.donut.detail" => {
+                crate::import_donut::detail(params["root"].as_str().unwrap_or(""), &str_param(&params,"source_id")?)
+            }
+            "import.donut.copy" => {
+                let id=str_param(&params,"id")?;
+                let id=uuid::Uuid::parse_str(&id)?.to_string();
+                if self.store.profile(&id).await?.is_none() { anyhow::bail!("No target profile"); }
+                let report = {
+                    let running=self.running.lock().await;
+                    let opening=self.opening.lock().unwrap_or_else(|e| e.into_inner());
+                    if running.contains_key(&id) || opening.contains(&id) { anyhow::bail!("Close the Noxtrail profile before importing"); }
+                    crate::import_donut::copy(params["root"].as_str().unwrap_or(""), &str_param(&params,"source_id")?, &paths::profile_dir(&id).join("Default"))?
+                };
+                Ok(serde_json::to_value(report)?)
+            }
+            "import.donut.cookies" => {
+                let id=uuid::Uuid::parse_str(&str_param(&params,"id")?)?.to_string();
+                if self.store.profile(&id).await?.is_none(){anyhow::bail!("No target profile");}
+                let opening={let running=self.running.lock().await;if running.contains_key(&id){anyhow::bail!("Close target profile");}Opening::take(&self.opening,&id)};
+                let _opening=opening.ok_or_else(||anyhow::anyhow!("Target profile is busy"))?;
+                crate::import_donut::cookies(params["root"].as_str().unwrap_or(""),&str_param(&params,"source_id")?,&paths::profile_dir(&id).join("Default")).await
+            }
             "import.browsers" => {
                 Ok(serde_json::to_value(crate::import_browser::discover())?)
             }
@@ -3213,7 +3238,11 @@ impl Agent {
             .into());
         }
 
-        let disk_cache_dir = if cfg!(windows) && !from_server {
+        let disk_cache_dir = if std::env::var_os("NOXTRAIL_ENCRYPTED_ACTIVE").is_some() {
+            // External cache drives would write browsing data outside the
+            // encrypted filesystem. Keep caches inside the encrypted profile.
+            None
+        } else if cfg!(windows) && !from_server {
             profile.overrides.cache_drive.as_deref().map(|drive| {
                 use sha2::Digest;
                 anyhow::ensure!(noxtrail_platform::dirs::cache_drives().iter().any(|entry| entry == drive),

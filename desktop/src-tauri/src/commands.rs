@@ -3955,6 +3955,27 @@ pub async fn import_cookies(id: String, cookies: serde_json::Value) -> R<serde_j
 /// Another anti-detect browser's profiles, read through its API with the
 /// operator's token. See agent/src/import_antidetect/.
 #[tauri::command]
+pub async fn donut_preview(root: String) -> R<serde_json::Value> {
+    crate::agent::ensure_running().await?;
+    Ok(crate::agent::call("import.donut.preview", serde_json::json!({"root":root})).await?)
+}
+#[tauri::command]
+pub async fn donut_detail(root: String, source_id: String) -> R<serde_json::Value> {
+    crate::agent::ensure_running().await?;
+    Ok(crate::agent::call("import.donut.detail", serde_json::json!({"root":root,"source_id":source_id})).await?)
+}
+#[tauri::command]
+pub async fn donut_copy(root: String, source_id: String, id: String) -> R<serde_json::Value> {
+    crate::agent::ensure_running().await?;
+    Ok(crate::agent::call("import.donut.copy", serde_json::json!({"root":root,"source_id":source_id,"id":id})).await?)
+}
+#[tauri::command]
+pub async fn donut_cookies(root:String,source_id:String,id:String)->R<serde_json::Value>{
+    crate::agent::ensure_running().await?;
+    Ok(crate::agent::call("import.donut.cookies",serde_json::json!({"root":root,"source_id":source_id,"id":id})).await?)
+}
+
+#[tauri::command]
 pub async fn vendor_list(vendor: String, token: String, base: Option<String>) -> R<serde_json::Value> {
     Ok(crate::agent::call(
         "import.vendor.list",

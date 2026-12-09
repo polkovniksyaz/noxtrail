@@ -27,6 +27,7 @@ mod geoip;
 mod geodb;
 mod http;
 mod import_browser;
+mod import_donut;
 mod import_antidetect;
 mod install_core;
 mod ipc;
@@ -65,6 +66,20 @@ use relay::{Credentials, Relay, Upstream};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // A directly launched MCP/CLI must never recreate an ordinary data folder
+    // after the desktop has enabled password-backed encrypted storage.
+    let original=noxtrail_platform::dirs::data_dir();
+    if original.is_file() && std::fs::read(&original).ok().is_some_and(|b|b.starts_with(b"Noxtrail encrypted storage.")) {
+        let control=original.with_file_name(format!("{}.encrypted-storage",original.file_name().unwrap().to_string_lossy()));
+        let mount=control.join("mount");
+        #[cfg(windows)] {
+            use std::os::windows::fs::MetadataExt;
+            anyhow::ensure!(std::fs::symlink_metadata(&mount).is_ok_and(|m|m.file_attributes()&0x400!=0),"Unlock encrypted storage in the Noxtrail desktop app before using MCP or CLI");
+        }
+        anyhow::ensure!(mount.join("data").is_dir(),"Unlock encrypted storage in Noxtrail first");
+        std::env::set_var("NOXTRAIL_HOME",mount.join("data"));
+        std::env::set_var("NOXTRAIL_ENCRYPTED_ACTIVE","1");
+    }
     let log = logging::start();
     if let Some(path) = &log {
         // Said at the top of every run, so the first line of the file answers

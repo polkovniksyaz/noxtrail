@@ -25,6 +25,7 @@ export function Settings({
   hasProject,
   onExport,
   onImport,
+  onImportDonut,
   onChanged,
   onEnrol,
   onSignup,
@@ -36,6 +37,7 @@ export function Settings({
   hasProject: boolean;
   onExport: () => void;
   onImport: () => void;
+  onImportDonut?: () => void;
   onChanged: (s: Shell) => void;
   /** Someone handed an invitation has no account to sign in with yet, and the
    *  code already carries the server address — so this is a way past the
@@ -364,6 +366,7 @@ export function Settings({
                   <h2>{t("set.transfer")}</h2>
                   <p>{t("set.transferHint")}</p>
                   <div className="row">
+                    {onImportDonut && <button onClick={() => {onClose();onImportDonut();}}>{resolved === "ru" ? "Импорт из Donut Browser…" : "Import from Donut Browser…"}</button>}
                     <button
                       disabled={!hasProject}
                       onClick={() => {

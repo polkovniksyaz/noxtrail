@@ -2846,7 +2846,7 @@ dependencies = [
 
 [[package]]
 name = "noxtrail-agent"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2864,6 +2864,7 @@ dependencies = [
  "noxtrail-shared",
  "rand 0.8.7",
  "reqwest 0.12.28",
+ "ring",
  "rsa",
  "rustls-native-certs",
  "serde",
@@ -2873,6 +2874,7 @@ dependencies = [
  "smoltcp",
  "sqlx",
  "tar",
+ "tempfile",
  "thiserror 2.0.19",
  "time",
  "tokio",
@@ -2882,12 +2884,14 @@ dependencies = [
  "tracing-subscriber",
  "tzf-rs",
  "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
  "zip",
 ]
 
 [[package]]
 name = "noxtrail-desktop"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2918,12 +2922,13 @@ dependencies = [
  "whoami",
  "windows-sys 0.61.2",
  "winreg",
+ "zeroize",
  "zip",
 ]
 
 [[package]]
 name = "noxtrail-detect"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "anyhow",
  "noxtrail-shared",
@@ -2934,7 +2939,7 @@ dependencies = [
 
 [[package]]
 name = "noxtrail-platform"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "libc",
  "sha2",
@@ -2944,7 +2949,7 @@ dependencies = [
 
 [[package]]
 name = "noxtrail-server"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2971,7 +2976,7 @@ dependencies = [
 
 [[package]]
 name = "noxtrail-shared"
-version = "0.1.3"
+version = "0.1.4-beta.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",

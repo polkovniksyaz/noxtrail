@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+tempfile = "3"
+ring = "0.17"
+zeroize = "1"
 noxtrail-shared = { path = "../shared-rs" }
 # Named pipes, DACLs and the config carrier. Its own crate so that
 # `cargo check --target x86_64-pc-windows-msvc` runs on a Mac, which it cannot
@@ -108,6 +111,9 @@ futures-util = { version = "0.3.33", default-features = false, features = ["sink
 # Windows, which has no /usr/share/zoneinfo, gets the same answer. See farm.rs.
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 chrono-tz = "0.10.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
 
 [dev-dependencies]
 # `start_paused`, for the relay's handshake timeout. The bound is eight seconds
