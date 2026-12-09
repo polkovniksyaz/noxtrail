@@ -95,7 +95,7 @@ The optional team server uses PostgreSQL and stores encrypted profile bundles. S
 2. Install the compatible Chromium core from the app, or import a local core archive.
 3. Create a profile, review its settings, assign a proxy if needed, and launch it.
 
-**Current application version: 0.1.2.** Noxtrail has its own version series, independent of Fury. The current desktop release targets Windows x64.
+**Current application version: 0.1.3.** Noxtrail has its own version series, independent of Fury. The current desktop release targets Windows x64.
 
 <details>
 <summary><strong>Core downloads, updates and release availability</strong></summary>

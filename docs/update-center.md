@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-# Noxtrail Update Center (0.1.2)
+# Noxtrail Update Center (0.1.3)
 
 ## Runtime and data
 
@@ -31,6 +31,14 @@ Downloads and installation use one native operation guard. Installation addition
 blocks native commands and requires no running sessions, pending launches or core work.
 The agent's existing shutdown transaction rechecks these conditions under its locks,
 closing the race between the initial check and shutdown. Profiles are never killed.
+
+Since 0.1.3 the final status/shutdown transaction addresses the existing private IPC
+endpoint directly while the installation barrier is held. It must not call
+`ensure_running`, which intentionally rejects startup under this barrier. The barrier
+is RAII-managed and released before recovery after installer failure. Only a confirmed
+missing/refused endpoint permits installation; connection errors fail closed.
+State schema 1 disarms stale immediate install requests left by the 0.1.2 defect.
+Unpatched public 0.1.2 needs the manual installer; its published assets are immutable.
 
 Update-on-quit is persisted and handled by native `ExitRequested`, including Alt+F4.
 When sessions are busy, the application quits normally, leaves sessions intact, and

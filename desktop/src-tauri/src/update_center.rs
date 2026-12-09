@@ -123,6 +123,7 @@ pub struct History {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Saved {
+    schema: u32,
     prefs: Preferences,
     migrated: bool,
     ignored: Option<(String, Channel)>,
@@ -180,6 +181,13 @@ impl Center {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
+        // 0.1.2 could leave an immediate install request armed after its
+        // preparation error. Do not unexpectedly retry that old intent on startup.
+        if saved.schema == 0 && saved.pending.is_none() && saved.install_requested {
+            saved.install_requested = false;
+            saved.installation_paused = true;
+        }
+        saved.schema = 1;
         // History records observed installations, never merely a successful ShellExecute.
         if saved.pending.as_deref() == Some(env!("CARGO_PKG_VERSION")) {
             let previous = saved.history.last().map(|h| h.version.clone());
@@ -740,6 +748,25 @@ async fn download(app: &AppHandle) -> Result<(), ApiErr> {
     c.save()
 }
 async fn install(app: &AppHandle) -> Result<(), ApiErr> {
+    let result = install_inner(app).await;
+    if let Err(e) = &result {
+        let c = app.state::<Center>();
+        if e.code.as_deref() == Some("profiles_open") {
+            c.set_stage("waiting_profiles");
+        } else {
+            {
+                let mut i = c.inner.lock().unwrap();
+                i.saved.pending = None;
+                i.saved.install_requested = false;
+                i.saved.scheduled = false;
+                i.saved.installation_paused = true;
+            }
+            c.save()?;
+        }
+    }
+    result
+}
+async fn install_inner(app: &AppHandle) -> Result<(), ApiErr> {
     download(app).await?;
     let c = app.state::<Center>();
     if c.inner.lock().unwrap().saved.cache_hash.is_none() {
@@ -759,47 +786,25 @@ async fn install(app: &AppHandle) -> Result<(), ApiErr> {
     if c.inner.lock().unwrap().saved.cache_hash.as_deref() != Some(&hash) {
         return Err(err("Cached installer integrity mismatch"));
     }
-    crate::update::set_installing(true);
-    crate::update::require_idle().await?;
-    crate::agent::call::<serde_json::Value>("agent.shutdown", serde_json::json!({}))
-        .await
-        .map_err(ApiErr::from)?;
-    let mut stopped = false;
-    for _ in 0..50 {
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        if noxtrail_platform::Stream::connect(&crate::agent::ipc_endpoint())
-            .await
-            .is_err()
-        {
-            stopped = true;
-            break;
-        }
-    }
-    if !stopped {
-        return Err(err("Local agent is still running; installation cancelled"));
-    }
-    {
-        let mut i = c.inner.lock().unwrap();
-        i.saved.pending = Some(r.version.clone());
-        i.saved.install_requested = false;
-        i.stage = "installing".into();
-    }
-    c.save()?;
-    if let Err(e) = update.install(bytes) {
+    let entered_installer = AtomicBool::new(false);
+    let result = crate::update::with_stopped_idle_agent(&crate::agent::ipc_endpoint(), || {
+        entered_installer.store(true, Ordering::SeqCst);
         {
             let mut i = c.inner.lock().unwrap();
-            i.saved.pending = None;
-            i.saved.installation_paused = true;
+            i.saved.pending = Some(r.version.clone());
             i.saved.install_requested = false;
-            i.saved.scheduled = false;
+            i.stage = "installing".into();
         }
-        let saved = c.save();
-        crate::update::set_installing(false);
+        c.save()?;
+        update.install(bytes).map_err(|e| err(e.to_string()))
+    })
+    .await;
+    // The barrier has been released before recovery. UAC cancellation or a
+    // failed save/installer launch must leave a usable local agent behind.
+    if result.is_err() && entered_installer.load(Ordering::SeqCst) {
         let _ = crate::agent::ensure_running().await;
-        saved?;
-        return Err(err(e.to_string()));
     }
-    Ok(())
+    result
 }
 
 #[tauri::command]
@@ -1124,6 +1129,23 @@ mod tests {
         assert!(restored.view().install_requested);
         assert!(restored.view().download_paused);
         assert!(!restored.view().notify);
+    }
+    #[test]
+    fn legacy_failed_request_does_not_retry_on_startup() {
+        let temp = tempfile::tempdir().unwrap();
+        let center = Center::load(temp.path().into());
+        {
+            let mut i = center.inner.lock().unwrap();
+            i.saved.schema = 0;
+            i.saved.release = Some(release());
+            i.saved.install_requested = true;
+            i.saved.pending = None;
+        }
+        center.save().unwrap();
+        let restored = Center::load(temp.path().into());
+        assert!(!restored.view().install_requested);
+        assert!(restored.view().installation_paused);
+        assert_eq!(restored.inner.lock().unwrap().saved.schema, 1);
     }
     #[test]
     fn strict_origin_and_exact_version() {

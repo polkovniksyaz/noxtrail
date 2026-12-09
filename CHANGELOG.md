@@ -1,6 +1,27 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Changelog
 
+## 0.1.3 — 2026-12-09 · Stable
+
+- Fixed the Update Center installation transition used by both updates and manual
+  rollback. The installation barrier no longer causes its own agent availability
+  check to fail with a misleading “local agent is not running” message.
+- Kept the agent startup barrier active while checking the existing private IPC
+  endpoint and shutting down an idle agent. Installation requires confirmed endpoint
+  disappearance; unexpected connection errors fail closed.
+- Busy profiles, pending launches and core operations still prevent installation.
+  A launch racing with shutdown is rejected by the agent without closing profiles.
+- Failed preparation/installer attempts clear queued installation intent and pause
+  retries. A stale immediate request left by 0.1.2 is disarmed on migration.
+- Added a real private-IPC regression test for the production installation transition,
+  including busy/racing activity, failure to stop and simulated installer cancellation.
+
+Existing unpatched 0.1.2 clients need a manual installer because their installation
+transition contains this bug. A local recovery build can retain version 0.1.2 to test
+the signed 0.1.3 update offer. Public 0.1.2 release assets remain unchanged.
+
+See the [0.1.3 verification report](docs/update-center-0.1.3-test-report.md).
+
 ## 0.1.2 — 2026-12-09 · Stable
 
 Noxtrail Update Center for Windows x64.

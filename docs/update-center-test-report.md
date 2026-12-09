@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Update Center 0.1.2 — verification report
 
+**Correction after owner testing:** 0.1.2 has a confirmed installation-transition
+bug despite the successful download/signature tests below. These tests did not prove
+that the live installer could be reached. See the [0.1.3 regression report](update-center-0.1.3-test-report.md)
+for the root cause, correction and expanded private-IPC coverage.
+
 Date: 2026-12-09. Stable publication approved by the project owner.
 
 This report distinguishes native tests, isolated UI fixtures and steps reserved for the

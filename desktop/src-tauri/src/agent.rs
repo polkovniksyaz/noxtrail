@@ -163,7 +163,17 @@ fn answer_within(method: &str) -> Duration {
 /// One request, one response.
 pub async fn call<T: DeserializeOwned>(method: &str, params: Value) -> Result<T, AgentError> {
     let endpoint = ipc_endpoint();
-    let stream = match noxtrail_platform::Stream::connect(&endpoint).await {
+    call_at(&endpoint, method, params).await
+}
+
+/// Same authenticated local IPC transport, with an explicit endpoint for isolated tests.
+/// Does not start an agent; installation must keep startup blocked while quiescing it.
+pub(crate) async fn call_at<T: DeserializeOwned>(
+    endpoint: &noxtrail_platform::Endpoint,
+    method: &str,
+    params: Value,
+) -> Result<T, AgentError> {
+    let stream = match noxtrail_platform::Stream::connect(endpoint).await {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound
             || e.kind() == std::io::ErrorKind::ConnectionRefused =>
