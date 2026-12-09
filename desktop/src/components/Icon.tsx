@@ -18,6 +18,8 @@
  *  so the name is a hover away and a screen reader is given a word rather than
  *  a shape. */
 const P = {
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  check: "m5 12 4 4L19 6",
   plus: "M12 5v14M5 12h14",
   play: "M9 5.8a.8.8 0 0 1 1.2-.7l9 6.2a.9.9 0 0 1 0 1.4l-9 6.2A.8.8 0 0 1 9 18.2Z",
   stop: "M7 6.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V7a.5.5 0 0 1 .5-.5Z",

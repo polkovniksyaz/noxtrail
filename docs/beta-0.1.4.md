@@ -120,7 +120,8 @@ owner-controlled check; automated results do not claim that manual flow was run.
 - Application password: 4 Rust tests passed.
 - Updater: 20 Rust tests passed, including signed-installer download, modified
   bytes/version rejection, channel isolation, persistence and SemVer transitions.
-- Interface: 4 beta-specific scenarios passed in Russian and English; 11 existing
+- Interface: 16 beta-specific scenarios passed in Russian and English, including
+  encryption activation and layout at 100%/150% in dark/light/custom themes; 11 existing
   Update Center scenarios passed across dark, light and custom themes.
 - Installer hooks: 4 isolated scenarios passed (custom paths, unwritable target,
   busy agent and read-only executable). These exercise hooks, not a real app install.

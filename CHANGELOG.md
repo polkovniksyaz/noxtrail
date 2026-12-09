@@ -3,6 +3,10 @@
 
 ## 0.1.4-beta.1 — 2026-12-09 · Public Beta
 
+Rebuilt on 2026-12-09 with a clearer password/encryption settings layout.
+Download actions and the encryption switch have separate rows; the current
+password field precedes the enable action, with explicit status and guidance.
+
 - Added read-only Donut session discovery, selection and import into new local
   Noxtrail profiles, with groups, supported proxy assignments and safe settings.
 - Added supported Donut Windows cookie migration with AES-GCM/host verification;
